@@ -195,6 +195,7 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Acceptance criteria:**
 - [ ] `analyze` over a call gives the same results as `evaluate.py` on that call
 - [ ] ≤ 0.6 s per 2 s window on a Kaggle T4 (p95)
+- [ ] Pitch numbers from the bench: concurrent calls per T4 (unbatched) and GPU cost per call-minute; note batching windows across calls as the scale path
 - [ ] Set live-app's concurrent-call cap from the bench: `analyze()` is serialized across calls (Checkpoint A), so the cap is ⌊2 s / p95⌋; at 0.6 s that's 3, not the 4 in SPEC-live-app. Tell the frontend teammate if it changes.
 **Verification:** `pytest -q tests/scam_model/test_detector.py` (tiny model); `python -m scam_model.bench --ckpt runs/s2 --device cuda`
 **Dependencies:** T18, T19
@@ -238,9 +239,11 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T15: FastAPI server
 **Description:** `live_app/server.py` + `__main__.py`: `/health`, `WS /ws/call` (start/audio/stop protocol), per-call inference worker off the event loop, `lag` messages, `/calls/{id}`, `API_TOKEN` check, CORS allow-list, 4-call and 15-min caps, a max binary frame size (one huge frame would be windowed in a single call), `--stub` / `--ckpt` / `--window` flags.
 **Acceptance criteria:**
-- [ ] `TestClient` full flow: start → audio → windows → alert → stop → summary
-- [ ] Bad token, malformed message, and over-limit calls are rejected cleanly
-- [ ] `/docs` shows the HTTP endpoints
+- [x] `TestClient` full flow: start → audio → windows → alert → stop → summary
+- [x] Bad token, malformed message, and over-limit calls are rejected cleanly
+- [x] `/docs` shows the HTTP endpoints
+
+**Result (2026-10-27):** `create_app(detector, token=..., origins=..., ...)` factory; one asyncio worker per call runs `session.process` via `asyncio.to_thread` under a shared lock. Also verified over a real socket (`websockets` client, 9 s streamed at real-time pace): windows 0–4, one alert at 8.0 s, summary, no growing lag. Found and fixed: uvicorn logs WebSocket URLs (with the token) even with `access_log=False`, so a log filter masks `token=`. `--ckpt` refuses to start without `API_TOKEN`. B2B follow-up (decision 16): optional `caller`/`callee` on `start`, kept in the summary; `active` flag; `GET /calls[?caller=]` for the operator console.
 **Verification:** `pytest -q tests/live_app/test_server.py`; `python -m live_app --stub` then open `/health`
 **Dependencies:** T13, T14
 **Files:** `live_app/server.py`, `live_app/__main__.py`, `tests/live_app/test_server.py`
@@ -273,6 +276,16 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Verification:** Manual: replay delay report + teammate confirmation
 **Dependencies:** T16, T20, Checkpoint C
 **Files:** `notebooks/serve.ipynb`
+**Size:** S
+
+### T22: Commercial-readiness license plan
+**Description:** For the B2B pitch: list every model, dataset and API the product uses with its license, whether it allows commercial use by a telecom operator, and the replacement for each one that doesn't. Known so far: PhoWhisper (Apache 2.0 / BSD-3), VieNeu-TTS (Apache 2.0), VietMed (MIT), Common Voice (CC0) are fine; vietkemmai `scamtext_dataset.txt` (style examples in the script prompt) and Bud500 (if used) are non-commercial; G-OmniVoice was dropped (Higgs license, > 100k users needs a separate deal); the Gemini free tier may use prompts to improve Google's products, so no client data goes into it.
+**Acceptance criteria:**
+- [ ] Table in SPEC.md ("Commercial readiness"): component, license, commercial OK?, replacement
+- [ ] Each non-commercial component has a named replacement or removal plan
+**Verification:** Manual: reviewed with the business lead before the pitch
+**Dependencies:** None
+**Files:** `SPEC.md`
 **Size:** S
 
 ### ✅ Checkpoint D (complete)

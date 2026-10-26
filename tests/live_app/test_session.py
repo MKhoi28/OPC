@@ -2,6 +2,7 @@ import json
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from live_app.session import Registry, new_session, process, summary
 from scam_model import StubDetector
@@ -90,9 +91,17 @@ def test_summary_round_trips_through_json():
 def test_empty_call_summary():
     s = new_session(StubDetector())
     assert summary(s) == {
-        "type": "summary", "call_id": s.call_id, "transcript": "", "max_call_risk": 0,
-        "alert_at_s": None, "windows": [],
+        "type": "summary", "call_id": s.call_id, "caller": None, "callee": None, "active": True,
+        "max_call_risk": 0, "alert_at_s": None, "transcript": "", "windows": [],
     }  # fmt: skip
+
+
+def test_call_metadata_is_validated_and_kept():
+    s = new_session(StubDetector(), caller="0901234567", callee="hash:ab12")
+    assert (summary(s)["caller"], summary(s)["callee"]) == ("0901234567", "hash:ab12")
+    for bad in (901234567, "9" * 65, ["x"]):
+        with pytest.raises(ValueError):
+            new_session(StubDetector(), caller=bad)
 
 
 def test_registry_keeps_only_the_latest():

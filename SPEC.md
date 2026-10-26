@@ -31,6 +31,10 @@ One model listens to a call in 2 s windows and, in a **single forward pass**, wr
 | 12 | Deadline: **2 months → demo ready by 2026-12-21**, buffer to 2026-12-26 | 2026-10-26 |
 | 13 | WER ≤ 10% is a target, not a gate: if unreachable, continue with the best result | 2026-10-26 |
 | 14 | Backbone **PhoWhisper-medium**; encoder input padded to 30 s; previous-transcript prompt; no left context (T2 spike) | 2026-10-26 |
+| 15 | **B2B for telecom operators** (Viettel, VNPT; FirstMeetingDetails.docx). The operator streams call audio from its network, so iOS/Android limits on third-party call audio don't apply. Demo = simulated call streams (file mode); the frontend is an **operator console** for the fraud team | 2026-10-27 |
+| 16 | Optional `caller`/`callee` on each call + `GET /calls` (filter by caller) for per-number review; in memory only, no database | 2026-10-27 |
+
+**Open question (team):** the first meeting also lists **network/graph analysis** (e.g. one number making many outbound calls), which no spec covers yet. Options: a simulated demo on fake call records, or pitch-only. In the pitch it is the scale story: cheap graph signals pick the suspicious calls, the audio model confirms them.
 
 ## Model choices (checked 2026-10-26)
 | Role | Pick | Why | Fallback |

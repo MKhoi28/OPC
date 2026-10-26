@@ -71,13 +71,14 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 ### Phase 3a: Backend service (built against `StubDetector`, parallel with Phases 1–2)
 - [x] T13: Streaming windowing (PCM16 → 16 kHz → 2 s windows, silence)
 - [x] T14: Session state, alert latch, summary, call registry
-- [ ] T15: FastAPI server: WebSocket protocol, worker, token, CORS, limits
+- [x] T15: FastAPI server: WebSocket protocol, worker, token, CORS, limits
 - [ ] T16: Reference replay client
 
 **Checkpoint 3a:** `python -m live_app --stub` passes all API tests. Hand the stub URL and the SPEC-live-app API section to the frontend teammate.
 
 ### Phase 3b: Deploy
 - [ ] T21: Kaggle serve notebook + cloudflared tunnel + end-to-end run on real-voice test samples
+- [ ] T22: Commercial-readiness license plan (B2B pitch)
 
 **Checkpoint D (complete):** all success criteria in the four specs are met; the frontend teammate is connected to the real model.
 

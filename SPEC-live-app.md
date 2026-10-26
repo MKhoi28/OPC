@@ -4,11 +4,13 @@
 A **backend service** that takes a live audio stream, runs it through the `model` detector in 2 s windows, and streams results back: transcript, risk, flagged phrases, and alerts. **A teammate builds the frontend.** This module owns the API contract, the server, and a reference command-line client. It does not build any UI.
 
 ### What the frontend can do with it
-1. **Mic mode:** the browser captures mic audio, sends PCM frames over a WebSocket, and receives one result every 2 s.
-2. **File mode with synced playback:** the browser decodes the sample file, plays it, and sends the same PCM frames as it plays. The backend has only one streaming path, and playback stays in sync because audio is sent at play speed. Each result carries `start_s`/`end_s` for highlighting against the playhead.
-3. **Alert:** the server sends an `alert` message once, when call risk first reaches ≥ 75. Wording for the UI: *"High scam risk — escalate to administrator"*. The backend never blocks or ends a call.
-4. **Explanations:** every window result includes its flags (phrase, hook, score).
-5. **Export:** after `stop`, the server sends a `summary`, also available at `GET /calls/{call_id}`.
+The product is **B2B for telecom operators** (SPEC.md decision 15): the operator's network streams call audio to this service, so phone OS limits don't apply. The frontend is an **operator console** for the operator's fraud team, plus demo inputs that stand in for the network:
+1. **Live monitor:** calls being analyzed, with transcript, call risk and flags updating every 2 s (WebSocket results).
+2. **Review queue:** recent calls, alerted and high-risk first (`GET /calls`); open one for its full summary (`GET /calls/{call_id}`).
+3. **Per-number history:** `GET /calls?caller=...` lists one number's calls, so a human can judge a repeat offender. Blocking is the operator's decision, never automatic.
+4. **Alert:** the server sends an `alert` message once, when call risk first reaches ≥ 75. Wording for the UI: *"High scam risk — escalate to administrator"*. The backend never blocks or ends a call.
+5. **Explanations:** every window result includes its flags (phrase, hook, score).
+6. **Demo inputs (file mode, mic mode):** the console streams a sample call file at play speed (synced playback via `start_s`/`end_s`), or the mic, over the same WebSocket the operator's telephony system would use. The backend has only one streaming path.
 
 ## API contract (for the frontend teammate)
 **`GET /health`** → `{"status":"ok","model":"<ckpt name>","device":"cuda","window_s":2.0}`
@@ -18,7 +20,7 @@ A **backend service** that takes a live audio stream, runs it through the `model
 Client → server:
 | Message | Format |
 |---|---|
-| start | text JSON `{"type":"start","sample_rate":48000}` (any rate 8–48 kHz, mono) |
+| start | text JSON `{"type":"start","sample_rate":48000,"caller":"0901234567","callee":"0987654321"}`: any rate 8–48 kHz, mono; `caller`/`callee` optional strings ≤ 64 chars (numbers, or the operator's hashed IDs) |
 | audio | **binary** frames, PCM16 little-endian mono at `sample_rate`, any frame size |
 | stop | text JSON `{"type":"stop"}` |
 
@@ -33,11 +35,13 @@ Server → client (text JSON):
 {"type":"window","status":"error","index":6,"start_s":12.0,"end_s":14.0,"call_risk":77,"error":"..."}
 {"type":"alert","at_s":10.0,"call_risk":77}
 {"type":"lag","behind_s":4.0}
-{"type":"summary","call_id":"c-7f3a","transcript":"...","max_call_risk":91,"alert_at_s":10.0,"windows":[...]}
+{"type":"summary","call_id":"c-7f3a","caller":"0901234567","callee":"0987654321","active":false,"max_call_risk":91,"alert_at_s":10.0,"transcript":"...","windows":[...]}
 {"type":"error","message":"bad token"}                // then the socket closes
 ```
 
-**`GET /calls/{call_id}?token=...`** → the `summary` JSON. Calls are kept in memory only; the most recent 50 are retained.
+**`GET /calls?token=...[&caller=...]`** → recent calls, newest first: `[{"call_id","caller","callee","active","max_call_risk","alert_at_s"}, ...]`; `caller` filters to one number.
+
+**`GET /calls/{call_id}?token=...`** → the `summary` JSON (also for a call still running: `active` is true). Calls are kept in memory only; the most recent 50 are retained. Persistence (a database) is out of scope for the prototype.
 
 Endpoints are also documented automatically at `/docs` (FastAPI OpenAPI page). The WebSocket protocol above is the source of truth for the stream.
 
@@ -74,7 +78,7 @@ notebooks/serve.ipynb
 - **Keeping up:** one inference worker per call, processing windows in order (none dropped). All calls share one `Detector`, which is not thread-safe, so `analyze()` runs one window at a time across calls. The server sends `lag` when more than one window is queued.
 - **Errors:** an exception in `analyze()` produces a `status:"error"` window, keeps the model memory of the previous `CallState` but advances its clock as for a silent window (so the next window's `index` and `start_s` don't repeat), and continues. A malformed client message gets an `error` reply but doesn't kill the call.
 - **Alert:** latched the first time `call_risk ≥ 75`, sent once.
-- **Security (public tunnel):** `API_TOKEN` from env is required on WS and `/calls`. CORS is allowed only for origins in `ALLOWED_ORIGINS`. Each call is capped at 15 min and the server at 4 concurrent calls, to protect the single GPU.
+- **Security (public tunnel):** `API_TOKEN` from env is required on WS and `/calls` (`--stub` falls back to `dev`; `--ckpt` refuses to start without it). CORS is allowed only for origins in `ALLOWED_ORIGINS`, and the WebSocket rejects a browser `Origin` outside that list (CLI clients send none). Each call is capped at 15 min, counted both as wall-clock time and as audio received; binary frames at 1 MiB; the server at 4 concurrent calls, to protect the single GPU. uvicorn's logs never show the token.
 
 ## Code Style
 Same as the repo. `server.py` stays thin: logic lives in `windows.py` and `session.py`, which can be tested without a server.

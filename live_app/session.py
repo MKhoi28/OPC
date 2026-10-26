@@ -16,19 +16,30 @@ from scam_model.detector import SR, CallState, Detector
 
 ALERT_THRESHOLD = 75
 KEEP_CALLS = 50
+MAX_NUMBER_CHARS = 64  # caller/callee: phone numbers, or the operator's hashed IDs
 
 
 @dataclass
 class Session:
     call_id: str
     state: CallState
+    caller: str | None = None  # optional call metadata from the operator, for per-number reports
+    callee: str | None = None
+    active: bool = True
     windows: list[dict] = field(default_factory=list)  # window messages in order, for the summary
     alert_at: float | None = None
     call_risk: int = 0  # latest model value; silent and error windows repeat it
 
 
-def new_session(detector: Detector) -> Session:
-    return Session(call_id=f"c-{secrets.token_hex(4)}", state=detector.new_call())
+def new_session(
+    detector: Detector, caller: str | None = None, callee: str | None = None
+) -> Session:
+    for value in (caller, callee):
+        if value is not None and (not isinstance(value, str) or len(value) > MAX_NUMBER_CHARS):
+            raise ValueError(
+                f"caller and callee must be strings of at most {MAX_NUMBER_CHARS} chars"
+            )
+    return Session(f"c-{secrets.token_hex(4)}", detector.new_call(), caller, callee)
 
 
 def process(s: Session, detector: Detector, audio: np.ndarray) -> list[dict]:
@@ -67,11 +78,21 @@ def _skip(s: Session, n: int, status: str, **extra) -> dict:
 def summary(s: Session) -> dict:
     return {
         "type": "summary",
-        "call_id": s.call_id,
+        **brief(s),
         "transcript": " ".join(w["transcript"] for w in s.windows if w["status"] == "ok"),
+        "windows": s.windows,
+    }
+
+
+def brief(s: Session) -> dict:
+    """One row of GET /calls: what an operator console needs to list and triage calls."""
+    return {
+        "call_id": s.call_id,
+        "caller": s.caller,
+        "callee": s.callee,
+        "active": s.active,
         "max_call_risk": max((w["call_risk"] for w in s.windows), default=0),
         "alert_at_s": s.alert_at,
-        "windows": s.windows,
     }
 
 
@@ -89,3 +110,7 @@ class Registry:
 
     def get(self, call_id: str) -> Session | None:
         return self._calls.get(call_id)
+
+    def recent(self) -> list[Session]:
+        """Newest first."""
+        return list(reversed(self._calls.values()))
