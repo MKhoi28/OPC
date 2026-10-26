@@ -70,7 +70,7 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 
 ### Phase 3a: Backend service (built against `StubDetector`, parallel with Phases 1–2)
 - [x] T13: Streaming windowing (PCM16 → 16 kHz → 2 s windows, silence)
-- [ ] T14: Session state, alert latch, summary, call registry
+- [x] T14: Session state, alert latch, summary, call registry
 - [ ] T15: FastAPI server: WebSocket protocol, worker, token, CORS, limits
 - [ ] T16: Reference replay client
 

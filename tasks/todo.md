@@ -225,9 +225,11 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T14: Session state + registry
 **Description:** `live_app/session.py`: results list, alert latch, messages built from results (`window`/`alert`), error windows keep the model memory but advance the clock (Checkpoint A), summary export, in-memory registry keeping the last 50 calls.
 **Acceptance criteria:**
-- [ ] Alert is sent once, at the first window ≥ 75
-- [ ] Error window keeps model memory, advances `index`/`samples`, and the next window continues
-- [ ] Summary round-trips through JSON; registry evicts the oldest call
+- [x] Alert is sent once, at the first window ≥ 75
+- [x] Error window keeps model memory, advances `index`/`samples`, and the next window continues
+- [x] Summary round-trips through JSON; registry evicts the oldest call
+
+**Result (2026-10-27):** `process(session, detector, audio)` does the whole per-window flow (silence skip, `analyze`, error window, alert latch) and returns the messages to send, so `server.py` only has to run it in the worker under the `analyze()` lock. Sessions store window messages, not `WindowResult`s; the summary is built from them. `call_id` = `c-` + 8 hex chars.
 **Verification:** `pytest -q tests/live_app/test_session.py`
 **Dependencies:** T4
 **Files:** `live_app/session.py`, `tests/live_app/test_session.py`
