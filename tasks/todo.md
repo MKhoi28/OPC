@@ -213,18 +213,20 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T13: Streaming windowing
 **Description:** `live_app/windows.py`: PCM16 bytes → float32, resample any 8–48 kHz rate to 16 kHz, cut into 2 s windows across arbitrary frame sizes, flush a partial window ≥ 0.5 s on stop, RMS silence check.
 **Acceptance criteria:**
-- [ ] Correct window count and length for 8/16/44.1/48 kHz input with odd frame sizes
-- [ ] Partial-window and silence behaviour as specified
+- [x] Correct window count and length for 8/16/44.1/48 kHz input with odd frame sizes
+- [x] Partial-window and silence behaviour as specified
+
+**Result (2026-10-27):** `Windower(sample_rate, window_s)` buffers raw bytes (frames may split a sample), cuts windows at the input rate, and resamples each window alone with `resample_poly` (exact 32 000 samples per 2 s; < 1 ms edge ripple, marked as a shortcut). `flush()` keeps a tail of ≥ 8000 samples (Detector's own minimum). `is_silent`: RMS < -50 dBFS. A bad `sample_rate` raises `ValueError` (T15 turns it into an `error` message).
 **Verification:** `pytest -q tests/live_app/test_windows.py`
 **Dependencies:** T1
 **Files:** `live_app/windows.py`, `tests/live_app/test_windows.py`
 **Size:** S
 
 ### T14: Session state + registry
-**Description:** `live_app/session.py`: results list, alert latch, messages built from results (`window`/`alert`), error windows keep the previous `CallState`, summary export, in-memory registry keeping the last 50 calls.
+**Description:** `live_app/session.py`: results list, alert latch, messages built from results (`window`/`alert`), error windows keep the model memory but advance the clock (Checkpoint A), summary export, in-memory registry keeping the last 50 calls.
 **Acceptance criteria:**
 - [ ] Alert is sent once, at the first window ≥ 75
-- [ ] Error window keeps state and the next window continues
+- [ ] Error window keeps model memory, advances `index`/`samples`, and the next window continues
 - [ ] Summary round-trips through JSON; registry evicts the oldest call
 **Verification:** `pytest -q tests/live_app/test_session.py`
 **Dependencies:** T4
@@ -232,7 +234,7 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Size:** S
 
 ### T15: FastAPI server
-**Description:** `live_app/server.py` + `__main__.py`: `/health`, `WS /ws/call` (start/audio/stop protocol), per-call inference worker off the event loop, `lag` messages, `/calls/{id}`, `API_TOKEN` check, CORS allow-list, 4-call and 15-min caps, `--stub` / `--ckpt` / `--window` flags.
+**Description:** `live_app/server.py` + `__main__.py`: `/health`, `WS /ws/call` (start/audio/stop protocol), per-call inference worker off the event loop, `lag` messages, `/calls/{id}`, `API_TOKEN` check, CORS allow-list, 4-call and 15-min caps, a max binary frame size (one huge frame would be windowed in a single call), `--stub` / `--ckpt` / `--window` flags.
 **Acceptance criteria:**
 - [ ] `TestClient` full flow: start → audio → windows → alert → stop → summary
 - [ ] Bad token, malformed message, and over-limit calls are rejected cleanly

@@ -69,7 +69,7 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 **Checkpoint C:** real-voice test ≥ 80% scams alerted, ≤ 20% false alarms; WER reported (≤ 10% target, best effort); ≤ 0.6 s per window on T4. Human review before deploying.
 
 ### Phase 3a: Backend service (built against `StubDetector`, parallel with Phases 1–2)
-- [ ] T13: Streaming windowing (PCM16 → 16 kHz → 2 s windows, silence)
+- [x] T13: Streaming windowing (PCM16 → 16 kHz → 2 s windows, silence)
 - [ ] T14: Session state, alert latch, summary, call registry
 - [ ] T15: FastAPI server: WebSocket protocol, worker, token, CORS, limits
 - [ ] T16: Reference replay client
