@@ -37,7 +37,7 @@ One model listens to a call in 2 s windows and, in a **single forward pass**, wr
 |---|---|---|---|
 | Speech backbone | **`vinai/PhoWhisper-medium`** (769M), chosen in T2 | Best published Vietnamese WER among open Whisper-family models (844 h of accented Vietnamese). T2, zero-shot on 30 min of VietMed `Tel` in 2 s windows: **medium 15.4% WER, 395 ms mean / 549 ms p95 per window** (RTX 4060, fp16) vs small 20.9% / 223 ms. Large not run: about 2× medium's compute would miss the 0.6 s budget. | `parakeet-ctc-0.6b-vi` (NVIDIA): faster for short windows, but NVIDIA Community License + NeMo toolkit. Switch only if PhoWhisper misses the latency target. |
 | Script-writing LLM | **Gemini Flash-class** (config value) | Cheap, structured JSON output, good Vietnamese. No current Vietnamese LLM ranking found, so a 10-script trial decides. | Claude / GPT / Qwen |
-| TTS | **VieNeu-TTS** + **G-OmniVoice** | Apache 2.0, voice cloning from a few seconds of audio; two engines give more voice variety | Avoid F5-TTS-Vietnamese / viXTTS (non-commercial licenses) |
+| TTS | **VieNeu-TTS** (v3 Turbo) | Apache 2.0, voice cloning from a few seconds of audio; voice variety comes from many Common Voice speakers. T3: 3/5 naturalness, RTF 0.15 on a T4 | G-OmniVoice rated 4/5 but its tokenizer's Higgs Audio 2 license restricts training on its output and forces model naming (T3, Checkpoint A). Avoid F5-TTS-Vietnamese / viXTTS (non-commercial licenses) |
 
 Licenses must be re-checked on each model's Hugging Face page before use. PhoWhisper's GitHub says Apache 2.0 while its HF card says BSD-3; both are permissive.
 

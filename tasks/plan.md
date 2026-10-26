@@ -43,7 +43,7 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 ### Phase 0: Foundation and risk spikes
 - [x] T1: Repo skeleton (pyproject, extras, ruff, pytest, taxonomy)
 - [x] T2: Spike: backbone size × 2 s trimmed encoder × left context → WER + latency. **Picked PhoWhisper-medium, padded 30 s input, prompt, no left context: 15.4% WER, 549 ms p95**
-- [ ] T3: Spike: script LLM trial (10 scripts) + TTS trial (2 calls, both engines)
+- [x] T3: Spike: script LLM trial (10 scripts) + TTS trial (2 calls, both engines)
 - [x] T4: `Detector` API types + `StubDetector`
 
 **Checkpoint A:** backbone chosen and recorded in SPEC.md; WER ≤ 10% looks reachable; script and voice quality approved by a native speaker.

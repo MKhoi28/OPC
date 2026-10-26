@@ -56,6 +56,9 @@ Kaggle sessions cap at 12 h and ~30 GPU-h/week, so `train.py` checkpoints every 
 **Splits:** synthetic 85/15 train/val by call and script. **Interim test set** (until role-play exists): VietMed `Tel` test (WER on real phone audio) + 100 synthetic calls with held-out voices (scam detection). No public real-voice scam audio exists, so real-voice scam accuracy can only be measured once role-play is recorded. Test data is **never used to train or tune**. Role-play test calls replace or extend this once recorded.
 
 ## Inference API (contract with `live-app`)
+**Frozen 2026-10-27 (Checkpoint A):** additive changes only (new optional fields, e.g. T20's
+`CallState` prompt and GRU state). Renaming or removing anything needs both sides to agree.
+
 ```python
 @dataclass
 class Flag:
@@ -78,9 +81,10 @@ class CallState:         # immutable: analyze() returns a new one, so an error k
     index: int = 0       # index of the next window
     samples: int = 0     # 16 kHz samples seen so far = start of the next window
     # T20 adds the transcript prompt and GRU state
-    # skipping a silent window: replace(state, index=state.index + 1, samples=state.samples + n)
+    # skipping a silent window or an analyze() error: replace(state, index=state.index + 1,
+    #   samples=state.samples + n), so the clock advances and the model memory is kept
 
-class Detector:
+class Detector:          # one instance for all calls; not thread-safe: one analyze() at a time
     @classmethod
     def load(cls, path: str, device: str = "auto") -> "Detector": ...
     def new_call(self) -> "CallState": ...

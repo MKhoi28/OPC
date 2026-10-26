@@ -4,6 +4,7 @@ Self-contained (no repo import), so it can be uploaded or pasted on its own. Run
 each in a fresh Kaggle session, because their torch/transformers pins differ:
 
     !pip install -q "vieneu[cuda]"      # VieNeu-TTS v3 Turbo (Apache 2.0), 48 kHz
+    !pip uninstall -y torchvision       # Kaggle's build no longer matches the new torch
     !python tts_trial.py --engine vieneu --scripts <dir> --voices <dir> --calls <ids>
 
     !pip install -q omnivoice           # G-OmniVoice: accept the HF gate, set HF_TOKEN; 24 kHz

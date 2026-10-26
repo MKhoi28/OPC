@@ -36,7 +36,8 @@ class WindowResult:
 class CallState:
     """Immutable, so a failed analyze() leaves the caller's state usable.
 
-    A caller that skips a silent window advances the clock itself:
+    A caller that skips a silent window, or gets an exception from analyze(), advances the clock
+    itself (the model memory stays as it was):
     replace(state, index=state.index + 1, samples=state.samples + len(window)).
     """
 
@@ -57,6 +58,8 @@ def check_audio(audio: np.ndarray) -> None:
 
 
 class Detector:
+    """One instance serves every call. Not thread-safe: callers run one analyze() at a time."""
+
     @classmethod
     def load(cls, path: str, device: str = "auto") -> Detector:
         raise NotImplementedError("trained Detector arrives in T20; use StubDetector")

@@ -48,7 +48,7 @@ Role-played calls carry the same fields. Hook labels per phrase are added by the
 
 ## Tech Stack
 - Python 3.11, `google-genai` (script LLM; provider swappable via the `SCRIPT_LLM` env var, default Gemini Flash-class)
-- VieNeu-TTS and G-OmniVoice (Vietnamese TTS with voice cloning, Apache 2.0). Run on Colab GPU if CPU is too slow.
+- VieNeu-TTS v3 Turbo (`pip install "vieneu[cuda]"`, Vietnamese TTS with voice cloning, Apache 2.0), on Kaggle GPU. G-OmniVoice was dropped at Checkpoint A: its tokenizer's Higgs Audio 2 license restricts training on its output.
 - `torchaudio` CTC forced alignment (MMS_FA) for word timings. If that's unavailable, use timestamps from PhoWhisper.
 - `numpy`, `soundfile`, `scipy.signal` for augmentation; `ffmpeg` for m4a decoding and codec simulation.
 - Reference voices: team members (with consent) + Common Voice Vietnamese clips (CC0).

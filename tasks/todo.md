@@ -35,9 +35,11 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T3: Spike: script LLM + TTS trial
 **Description:** Generate 10 scripts (5 scam, 5 normal) with the script LLM using the SPEC-data-gen JSON schema. Check for refusals. Render 2 calls with VieNeu-TTS and 2 with G-OmniVoice, using two cloned voices each. A native speaker rates them.
 **Acceptance criteria:**
-- [ ] No refusals (or a prompt framing that avoids them is found)
-- [ ] ≥ 8/10 scripts rated natural and correctly labelled
-- [ ] Both TTS engines run on Kaggle; licenses re-checked on the model pages
+- [x] No refusals (or a prompt framing that avoids them is found)
+- [x] ≥ 8/10 scripts rated natural and correctly labelled
+- [x] Both TTS engines run on Kaggle; licenses re-checked on the model pages
+
+**Result (2026-10-27):** gemini-3.5-flash-lite (free tier, 500 RPD): 0 refusals, 10/10 scripts natural and correctly labelled. TTS naturalness: G-OmniVoice 4/5 (RTF 0.43 on a T4), VieNeu 3/5 ("robotic pitch", RTF 0.15). Both: pauses and stops between phrases sound unnatural (fix in T6). G-OmniVoice's tokenizer is under the Boson Higgs Audio 2 Community License: no using its output "to improve any other large language model", and trained models must be named "Higgs Audio 2 …". Engine choice decided at Checkpoint A. Details: `runs/datagen-trial/notes.md`.
 **Verification:** Manual: native-speaker ratings recorded in `runs/datagen-trial/notes.md`
 **Dependencies:** T1
 **Files:** `data_gen/scripts.py` (LLM step, local; reused by T5), `notebooks/tts_trial.py` (Kaggle), `runs/datagen-trial/notes.md`
@@ -57,8 +59,8 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Size:** S
 
 ### ✅ Checkpoint A (human review)
-- [ ] Backbone decision recorded; WER gap to 10% known
-- [ ] Script + voice quality approved
+- [x] Backbone decision recorded; WER gap to 10% known (15.4% on 2 s windows; closed by window fine-tuning in T17/T18, not a bigger model: large skipped, see T2)
+- [x] Script + voice quality approved (10/10 scripts; VieNeu only, see T3)
 - [ ] Detector API frozen, so backend and frontend can start
 
 ---
@@ -76,11 +78,12 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Size:** S
 
 ### T6: Phrase-by-phrase TTS rendering
-**Description:** `data_gen/render.py`: render each phrase with the assigned voice (caller/callee, two engines), concatenate with natural pauses (150–600 ms), write `audio.wav` (16 kHz mono PCM16) + `meta.json` with phrase timings + `manifest.csv`.
+**Description:** `data_gen/render.py`: render each phrase with the assigned voice (caller/callee, VieNeu-TTS), concatenate with natural pauses (150–600 ms), write `audio.wav` (16 kHz mono PCM16) + `meta.json` with phrase timings + `manifest.csv`.
 **Acceptance criteria:**
 - [ ] Phrase timings match the concatenated audio exactly (tested with a fake sine-wave TTS)
 - [ ] Voice pairs rotate (≥ 2 distinct pairs per 100 calls)
 - [ ] Re-running skips calls that already exist (so Kaggle sessions can resume)
+- [ ] Natural pauses (T3 rating: gaps and stops sounded unnatural): trim each phrase's leading/trailing TTS silence; short gaps (≈ 50–200 ms) inside a speaker's run, longer (≈ 150–500 ms) at turn changes
 **Verification:** `pytest -q tests/data_gen/test_render.py`
 **Dependencies:** T5
 **Files:** `data_gen/render.py`, `tests/data_gen/test_render.py`
@@ -192,6 +195,7 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Acceptance criteria:**
 - [ ] `analyze` over a call gives the same results as `evaluate.py` on that call
 - [ ] ≤ 0.6 s per 2 s window on a Kaggle T4 (p95)
+- [ ] Set live-app's concurrent-call cap from the bench: `analyze()` is serialized across calls (Checkpoint A), so the cap is ⌊2 s / p95⌋; at 0.6 s that's 3, not the 4 in SPEC-live-app. Tell the frontend teammate if it changes.
 **Verification:** `pytest -q tests/scam_model/test_detector.py` (tiny model); `python -m scam_model.bench --ckpt runs/s2 --device cuda`
 **Dependencies:** T18, T19
 **Files:** `scam_model/detector.py`, `scam_model/bench.py`, `tests/scam_model/test_detector.py`

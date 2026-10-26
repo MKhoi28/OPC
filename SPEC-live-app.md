@@ -71,8 +71,8 @@ notebooks/serve.ipynb
 
 ## Behaviour details
 - **Windowing:** frames are converted, resampled to 16 kHz, and cut into 2 s windows (`--window`, default 2). On `stop`, a partial window ≥ 0.5 s is analyzed; shorter ones are dropped. Silent windows (RMS below threshold) skip the model.
-- **Keeping up:** one inference worker per call, processing windows in order (none dropped). The server sends `lag` when more than one window is queued.
-- **Errors:** an exception in `analyze()` produces a `status:"error"` window, keeps the previous `CallState`, and continues. A malformed client message gets an `error` reply but doesn't kill the call.
+- **Keeping up:** one inference worker per call, processing windows in order (none dropped). All calls share one `Detector`, which is not thread-safe, so `analyze()` runs one window at a time across calls. The server sends `lag` when more than one window is queued.
+- **Errors:** an exception in `analyze()` produces a `status:"error"` window, keeps the model memory of the previous `CallState` but advances its clock as for a silent window (so the next window's `index` and `start_s` don't repeat), and continues. A malformed client message gets an `error` reply but doesn't kill the call.
 - **Alert:** latched the first time `call_risk ≥ 75`, sent once.
 - **Security (public tunnel):** `API_TOKEN` from env is required on WS and `/calls`. CORS is allowed only for origins in `ALLOWED_ORIGINS`. Each call is capped at 15 min and the server at 4 concurrent calls, to protect the single GPU.
 
