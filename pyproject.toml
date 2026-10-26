@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scamcall"
+version = "0.1.0"
+description = "Live Vietnamese scam-call detector: one model for transcript + risk"
+requires-python = ">=3.11"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+data = ["google-genai", "soundfile", "scipy"]
+train = ["torch", "transformers", "peft", "datasets", "safetensors", "jiwer"]
+app = ["fastapi", "uvicorn[standard]", "scipy"]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["data_gen*", "scam_model*", "live_app*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["*.md"]  # spec snippets are illustrative, not code
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# importlib: tests/scam_model and tests/live_app both have test_windows.py
+addopts = "-m 'not live' --import-mode=importlib"
+markers = ["live: calls real external APIs or downloads models (run with -m live)"]

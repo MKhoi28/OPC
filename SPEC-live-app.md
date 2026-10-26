@@ -1,0 +1,114 @@
+# Spec: live-app (backend service)
+
+## Objective
+A **backend service** that takes a live audio stream, runs it through the `model` detector in 2 s windows, and streams results back: transcript, risk, flagged phrases, and alerts. **A teammate builds the frontend.** This module owns the API contract, the server, and a reference command-line client. It does not build any UI.
+
+### What the frontend can do with it
+1. **Mic mode:** the browser captures mic audio, sends PCM frames over a WebSocket, and receives one result every 2 s.
+2. **File mode with synced playback:** the browser decodes the sample file, plays it, and sends the same PCM frames as it plays. The backend has only one streaming path, and playback stays in sync because audio is sent at play speed. Each result carries `start_s`/`end_s` for highlighting against the playhead.
+3. **Alert:** the server sends an `alert` message once, when call risk first reaches ≥ 75. Wording for the UI: *"High scam risk — escalate to administrator"*. The backend never blocks or ends a call.
+4. **Explanations:** every window result includes its flags (phrase, hook, score).
+5. **Export:** after `stop`, the server sends a `summary`, also available at `GET /calls/{call_id}`.
+
+## API contract (for the frontend teammate)
+**`GET /health`** → `{"status":"ok","model":"<ckpt name>","device":"cuda","window_s":2.0}`
+
+**`WS /ws/call?token=<API_TOKEN>`**
+
+Client → server:
+| Message | Format |
+|---|---|
+| start | text JSON `{"type":"start","sample_rate":48000}` (any rate 8–48 kHz, mono) |
+| audio | **binary** frames, PCM16 little-endian mono at `sample_rate`, any frame size |
+| stop | text JSON `{"type":"stop"}` |
+
+Server → client (text JSON):
+```json
+{"type":"started","call_id":"c-7f3a"}
+{"type":"window","status":"ok","index":4,"start_s":8.0,"end_s":10.0,
+ "transcript":"anh phải chuyển tiền vào tài khoản an toàn ngay",
+ "window_risk":82,"call_risk":77,
+ "flags":[{"phrase":"chuyển tiền vào tài khoản an toàn","hook":"money_transfer","score":0.91}]}
+{"type":"window","status":"silent","index":5,"start_s":10.0,"end_s":12.0,"call_risk":77}
+{"type":"window","status":"error","index":6,"start_s":12.0,"end_s":14.0,"call_risk":77,"error":"..."}
+{"type":"alert","at_s":10.0,"call_risk":77}
+{"type":"lag","behind_s":4.0}
+{"type":"summary","call_id":"c-7f3a","transcript":"...","max_call_risk":91,"alert_at_s":10.0,"windows":[...]}
+{"type":"error","message":"bad token"}                // then the socket closes
+```
+
+**`GET /calls/{call_id}?token=...`** → the `summary` JSON. Calls are kept in memory only; the most recent 50 are retained.
+
+Endpoints are also documented automatically at `/docs` (FastAPI OpenAPI page). The WebSocket protocol above is the source of truth for the stream.
+
+## Tech Stack
+- Python 3.11, `fastapi`, `uvicorn[standard]` (WebSockets), `numpy`, `scipy.signal.resample_poly` (resampling)
+- `scam_model.Detector` (or `StubDetector` before the model exists)
+- Demo hosting: Kaggle notebook (GPU) + **`cloudflared` quick tunnel** for a public `https://…trycloudflare.com` URL. Kaggle allows no inbound connections, so a tunnel is required.
+- Reference client: `websockets` (dev extra), `ffmpeg` for decoding files
+
+## Commands
+```powershell
+pip install -e .[app,dev]
+python -m live_app --stub --port 8000                       # API with fake detector, for frontend development
+python -m live_app --ckpt runs/s2 --port 8000               # real model
+python -m live_app.replay samples/rp-001.m4a --url ws://127.0.0.1:8000/ws/call --token dev
+pytest -q tests/live_app
+```
+`notebooks/serve.ipynb` (Kaggle): attach the checkpoint dataset, start the server, start `cloudflared`, print the public URL.
+
+## Project Structure
+```
+live_app/
+  __main__.py    CLI args, load Detector or StubDetector, run uvicorn
+  server.py      FastAPI app: /health, /ws/call, /calls/{id}; token check; CORS; inference worker
+  windows.py     PCM16 bytes → float32, resample to 16 kHz, cut into 2 s windows; silence check
+  session.py     per-call state: CallState, results, alert latch, summary export, call registry
+  replay.py      reference client: streams a file at real-time pace and prints results
+tests/live_app/
+notebooks/serve.ipynb
+```
+
+## Behaviour details
+- **Windowing:** frames are converted, resampled to 16 kHz, and cut into 2 s windows (`--window`, default 2). On `stop`, a partial window ≥ 0.5 s is analyzed; shorter ones are dropped. Silent windows (RMS below threshold) skip the model.
+- **Keeping up:** one inference worker per call, processing windows in order (none dropped). The server sends `lag` when more than one window is queued.
+- **Errors:** an exception in `analyze()` produces a `status:"error"` window, keeps the previous `CallState`, and continues. A malformed client message gets an `error` reply but doesn't kill the call.
+- **Alert:** latched the first time `call_risk ≥ 75`, sent once.
+- **Security (public tunnel):** `API_TOKEN` from env is required on WS and `/calls`. CORS is allowed only for origins in `ALLOWED_ORIGINS`. Each call is capped at 15 min and the server at 4 concurrent calls, to protect the single GPU.
+
+## Code Style
+Same as the repo. `server.py` stays thin: logic lives in `windows.py` and `session.py`, which can be tested without a server.
+```python
+def add_result(s: Session, r: WindowResult) -> list[dict]:
+    """Record a result; return the messages to send."""
+    s.results.append(r)
+    msgs = [window_msg(r)]
+    if r.call_risk >= ALERT_THRESHOLD and s.alert_at is None:
+        s.alert_at = r.end_s
+        msgs.append({"type": "alert", "at_s": r.end_s, "call_risk": r.call_risk})
+    return msgs
+```
+
+## Testing Strategy
+- pytest, offline, with `StubDetector`.
+- Unit tests: PCM conversion and resampling (8/16/44.1/48 kHz), windowing with odd frame sizes, partial last window, silence skip, alert latches once, error window keeps state, summary round-trips, call registry keeps only the last 50.
+- API tests with FastAPI `TestClient`: full start → audio → stop flow, bad token rejected, malformed message, `/calls/{id}` returns the summary, concurrent-call limit.
+- Manual: `replay.py` over the Kaggle tunnel on 2 scam and 2 normal real-voice test calls; measure delay from window end to result.
+
+## Boundaries
+- **Always:** include flags in every `ok` window; keep the escalation wording in the alert docs; require the token on the public URL.
+- **Ask first:** changing the WebSocket protocol after the frontend teammate starts on it; saving audio to disk; adding a database.
+- **Never:** auto-block or auto-hang-up; log raw audio or full transcripts to stdout on the public deployment; build frontend UI in this module.
+
+## Success Criteria
+1. Through the Kaggle tunnel, each window's result arrives **≤ 2 s after that window's audio was sent**, with no growing lag over a 3-minute call.
+2. `replay.py` on a real-voice test call gives the same transcript and risks as `scam_model.evaluate` on that call.
+3. The alert arrives exactly once per call, at the first window with call risk ≥ 75.
+4. One failing window doesn't stop the call. A bad token or malformed message is rejected cleanly.
+5. The frontend teammate can build against `--stub` using only this spec's API section.
+6. `pytest -q tests/live_app` and `ruff check .` pass.
+
+## Decisions (answered 2026-10-26)
+1. File mode plays audio in sync. The frontend streams the file at play speed, and the backend exposes `start_s`/`end_s`.
+2. 2 s windows.
+3. Backend only; the frontend is built by a teammate.

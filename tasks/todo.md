@@ -1,0 +1,272 @@
+# Tasks: Live Scam-Call Detector (backend)
+
+Plan: [plan.md](plan.md). Sizes: S = 1–2 files, M = 3–5 files.
+Every task also needs `pytest -q` and `ruff check .` to pass.
+
+---
+
+## Phase 0: Foundation and risk spikes
+
+### T1: Repo skeleton
+**Description:** Create the one-project layout from SPEC.md, with pyproject extras `[data]`, `[train]`, `[app]`, `[dev]`, ruff config (line length 100), a pytest config with a `live` marker, `.gitignore` (data/, runs/, .env, audio), `.env.example`, and `data_gen/taxonomy.py` (hooks + patterns, single source of truth).
+**Acceptance criteria:**
+- [ ] `pip install -e .[dev]` works on Windows ✅ and on Kaggle (T2 ran locally; verify at the first Kaggle run)
+- [x] `pytest -q` runs (taxonomy test: 8 hooks, no duplicates)
+- [x] `git init` done, nothing in `data/` or `runs/` tracked
+**Verification:** `pip install -e .[dev]; pytest -q; ruff check .`
+**Dependencies:** None
+**Files:** `pyproject.toml`, `.gitignore`, `.env.example`, `data_gen/taxonomy.py`, `tests/data_gen/test_taxonomy.py`
+**Size:** S
+
+### T2: Spike: backbone × 2 s window × left context
+**Description:** First inspect `vietkemmai/Data_voice_AI_human_scam` (full calls or utterances? how much human audio? labels?) and VietMed. Then on Kaggle GPU, transcribe ~30 min of VietMed test conversation in 2 s windows with PhoWhisper small, medium, and large: padded vs trimmed encoder, with and without 0.5 s left context, with previous-transcript prompt. Measure call-level WER against reference transcripts and latency per window. Record the table, the chosen backbone, and the dataset findings in SPEC.md.
+**Acceptance criteria:**
+- [x] WER + latency table in `runs/spike/report.md` (small, medium; large skipped, see result)
+- [x] Chosen config = smallest model with best-WER config under 0.6 s/window (measured on an RTX 4060; T4 check in T20)
+- [x] SPEC.md "Model choices" + SPEC-model.md updated with the decision
+- [x] vietkemmai suitability as the interim real-voice test set recorded (fallback in plan.md risks)
+
+**Result (2026-10-26):** PhoWhisper-medium, encoder input padded to 30 s, previous-transcript prompt, no left context: 15.4% WER, 395 / 549 ms (mean / p95) per window. Ran locally on an RTX 4060, not Kaggle (`notebooks/spike.ipynb` not written). Large skipped: 6 GB download at ~0.5 MB/s, and about 2× medium's compute would miss 0.6 s. Trimmed encoder: 304% WER zero-shot. 0.5 s left context: worse WER on both sizes.
+**Verification:** Manual: report reviewed at Checkpoint A
+**Dependencies:** T1
+**Files:** `scam_model/spike.py`, `notebooks/spike.ipynb`, `SPEC.md`, `SPEC-model.md`
+**Size:** M
+
+### T3: Spike: script LLM + TTS trial
+**Description:** Generate 10 scripts (5 scam, 5 normal) with the script LLM using the SPEC-data-gen JSON schema. Check for refusals. Render 2 calls with VieNeu-TTS and 2 with G-OmniVoice, using two cloned voices each. A native speaker rates them.
+**Acceptance criteria:**
+- [ ] No refusals (or a prompt framing that avoids them is found)
+- [ ] ≥ 8/10 scripts rated natural and correctly labelled
+- [ ] Both TTS engines run on Kaggle; licenses re-checked on the model pages
+**Verification:** Manual: native-speaker ratings recorded in `runs/datagen-trial/notes.md`
+**Dependencies:** T1
+**Files:** `data_gen/scripts.py` (LLM step, local; reused by T5), `notebooks/tts_trial.py` (Kaggle), `runs/datagen-trial/notes.md`
+**Size:** S
+
+### T4: Detector API + StubDetector
+**Description:** Implement the dataclasses (`Flag`, `WindowResult`, `CallState`) and the `Detector` interface from SPEC-model.md, plus `StubDetector`. The stub returns deterministic transcripts, flags on keywords, and a risk that climbs over windows. It unblocks the backend and the frontend.
+**Acceptance criteria:**
+- [x] `StubDetector.analyze` returns valid `WindowResult`s and carries `CallState`
+- [x] `analyze` raises `ValueError` on wrong dtype, wrong shape, or a window longer than 2.5 s
+- [x] The stub crosses call risk 75 after a known number of windows (for alert tests)
+
+**Result (2026-10-26):** `scam_model/detector.py`. `CallState` is frozen (window index + sample count; T20 adds the prompt and GRU state). `analyze` also rejects windows shorter than 0.5 s, matching the spec's 0.5–2 s range. The stub reaches call risk 80 at window index 3 (+20 per window).
+**Verification:** `pytest -q tests/scam_model/test_detector.py`
+**Dependencies:** T1
+**Files:** `scam_model/detector.py`, `tests/scam_model/test_detector.py`
+**Size:** S
+
+### ✅ Checkpoint A (human review)
+- [ ] Backbone decision recorded; WER gap to 10% known
+- [ ] Script + voice quality approved
+- [ ] Detector API frozen, so backend and frontend can start
+
+---
+
+## Phase 1: Data (data-gen)
+
+### T5: Script generation + validation
+**Description:** `data_gen/scripts.py`: prompt + JSON schema, balanced sampling over patterns (50/50, ≥ 30% hard negatives), validation rules from SPEC-data-gen (phrase count and length, hook counts, fake-number regex), retry on invalid output, generator metadata.
+**Acceptance criteria:**
+- [ ] Each validation rule has a passing and a failing test (fake LLM)
+- [ ] `--n 20` against the real LLM produces 20 valid scripts with balanced labels
+**Verification:** `pytest -q tests/data_gen/test_scripts.py`; manual run `python -m data_gen.scripts --n 20`
+**Dependencies:** Checkpoint A
+**Files:** `data_gen/scripts.py`, `tests/data_gen/test_scripts.py`
+**Size:** S
+
+### T6: Phrase-by-phrase TTS rendering
+**Description:** `data_gen/render.py`: render each phrase with the assigned voice (caller/callee, two engines), concatenate with natural pauses (150–600 ms), write `audio.wav` (16 kHz mono PCM16) + `meta.json` with phrase timings + `manifest.csv`.
+**Acceptance criteria:**
+- [ ] Phrase timings match the concatenated audio exactly (tested with a fake sine-wave TTS)
+- [ ] Voice pairs rotate (≥ 2 distinct pairs per 100 calls)
+- [ ] Re-running skips calls that already exist (so Kaggle sessions can resume)
+**Verification:** `pytest -q tests/data_gen/test_render.py`
+**Dependencies:** T5
+**Files:** `data_gen/render.py`, `tests/data_gen/test_render.py`
+**Size:** S
+
+### T7: Phone-line augmentation
+**Description:** Add to rendering: 8 kHz band-limit (300–3400 Hz), codec simulation via ffmpeg (AMR/Opus round-trip), background noise at random SNR 5–25 dB, random gain. Parameters recorded in `meta.json`.
+**Acceptance criteria:**
+- [ ] Length and sample rate unchanged; timings still valid
+- [ ] Augmentation parameters seeded and recorded
+**Verification:** `pytest -q tests/data_gen/test_augment.py`; listen to 3 samples
+**Dependencies:** T6
+**Files:** `data_gen/render.py` (or `data_gen/augment.py`), `tests/data_gen/test_augment.py`
+**Size:** S
+
+### T8: Word-level forced alignment
+**Description:** Add word timings inside each phrase using CTC forced alignment (torchaudio MMS_FA; fall back to PhoWhisper word timestamps). Used for synthetic and real-speech data.
+**Acceptance criteria:**
+- [ ] Every word gets start/end times inside its phrase bounds
+- [ ] 10 calls checked by ear: timings within ±0.3 s
+**Verification:** `pytest -q tests/data_gen/test_align.py` (synthetic tone fixture); manual check on 10 calls
+**Dependencies:** T6
+**Files:** `data_gen/align.py`, `data_gen/render.py`, `tests/data_gen/test_align.py`
+**Size:** S
+
+### T9: Public real-speech converter + dataset check
+**Description:** `public.py`: convert VietMed into the dataset format (whole recordings stitched from utterances, 16 kHz wav, transcript, aligned words, `label: null`, `source: public:vietmed`); `Tel` test recordings = fixed WER test split. `check.py`: stats by label/pattern/voice/duration/source, integrity checks, test-split speaker-disjointness check. (The role-play converter is added later, when recordings exist; same format.)
+**Acceptance criteria:**
+- [ ] Converter handles missing transcripts and bad audio with clear errors (fixture-based tests)
+- [ ] `check` fails if any test speaker appears in a train sample
+- [ ] VietMed converted and passing `check`
+**Verification:** `pytest -q tests/data_gen/test_public.py tests/data_gen/test_check.py`
+**Dependencies:** T8
+**Files:** `data_gen/public.py`, `data_gen/check.py`, two test files
+**Size:** M
+
+### T10: Bulk generation on Kaggle
+**Description:** Generate 1000 scripts, render and align them on Kaggle (resumable), save as a Kaggle Dataset. Download Common Voice vi reference clips for voice cloning. A native speaker reviews 20 random synthetic calls.
+**Acceptance criteria:**
+- [ ] 1000 synthetic calls + public real data pass `check`
+- [ ] ≥ 16/20 synthetic calls rated acceptable
+**Verification:** `python -m data_gen.check data/synthetic`; `python -m data_gen.check data/real`; review notes
+**Dependencies:** T5–T9
+**Files:** `notebooks/datagen.ipynb`
+**Size:** S (code), long-running
+
+### ✅ Checkpoint B (human review)
+- [ ] Dataset stats reviewed (balance, durations, voices, real-speech share)
+- [ ] Interim test splits confirmed and speaker-disjoint
+
+---
+
+## Phase 2: Model
+
+### T11: ScamWhisper network
+**Description:** `net.py`: load PhoWhisper-medium (T2) with encoder input padded to 30 s, add hook head, attention pools (acoustic pool masked to the window's real frames), projection, GRU call memory, risk head. A tiny random-init config for tests.
+**Acceptance criteria:**
+- [ ] Forward pass works at 0.5 s and 2 s input; output shapes match SPEC; padding frames don't change the acoustic pool
+- [ ] Tiny model overfits 4 windows (total loss → near zero)
+- [ ] Loss masking: plain-speech batches contribute only transcript loss
+**Verification:** `pytest -q tests/scam_model/test_net.py`
+**Dependencies:** Checkpoint A
+**Files:** `scam_model/net.py`, `tests/scam_model/test_net.py`
+**Size:** M
+
+### T12: Training windows, targets, sampler
+**Description:** `windows.py`: cut calls into 2 s windows (random offset), targets (words by midpoint, hook per token, risk label schedule from first hook), sampler giving real speech ≤ 40% of windows and the plain-speech share in stage 2.
+**Acceptance criteria:**
+- [ ] Word-midpoint and hook alignment tested on a hand-made meta.json
+- [ ] Risk label is "normal" before the first hook and "scam" after it
+- [ ] Sampler share within ±2% of target over 10k draws; test split never sampled
+**Verification:** `pytest -q tests/scam_model/test_windows.py`
+**Dependencies:** T11, data format from T9
+**Files:** `scam_model/windows.py`, `tests/scam_model/test_windows.py`
+**Size:** S
+
+### T17: Stage 1 training (heads only)
+**Description:** `train.py` stage 1 with the backbone frozen; loss weights; logging; checkpoint + resume; Kaggle notebook. Measure steps/s first: with 30 s padded input (T2) each window costs a full encoder pass, so estimate epoch time against the Kaggle quota before the full run on the full dataset.
+**Acceptance criteria:**
+- [ ] Resume after interruption continues from the same step
+- [ ] Validation risk loss decreases; hook F1 on val reported
+**Verification:** `pytest -q tests/scam_model/test_train.py` (tiny model, 2 steps + resume); Kaggle run log
+**Dependencies:** T12, Checkpoint B
+**Files:** `scam_model/train.py`, `notebooks/train.ipynb`, `tests/scam_model/test_train.py`
+**Size:** M
+
+### T18: Stage 2 training (LoRA joint)
+**Description:** Add stage 2: LoRA on decoder attention and top encoder layers, plain-speech mix (Common Voice vi), all three losses. Run it on Kaggle.
+**Acceptance criteria:**
+- [ ] Val WER not worse than the untuned backbone; val risk/hook metrics improve over stage 1
+- [ ] Checkpoint saved as a Kaggle Dataset
+**Verification:** Kaggle run log + val metrics in `runs/s2/`
+**Dependencies:** T17
+**Files:** `scam_model/train.py`, `notebooks/train.ipynb`
+**Size:** S
+
+### T19: Evaluation script
+**Description:** `evaluate.py`: run calls window by window through the model (same path as inference), call-level WER (normalized), hook macro-F1, alert recall and false alarms at threshold 75, markdown report.
+**Acceptance criteria:**
+- [ ] Metric functions tested on fake predictions with known answers
+- [ ] Report covers synthetic val, real-speech val, and each interim test split, separately
+**Verification:** `pytest -q tests/scam_model/test_evaluate.py`
+**Dependencies:** T11 (can be written in parallel with T17/T18)
+**Files:** `scam_model/evaluate.py`, `tests/scam_model/test_evaluate.py`
+**Size:** S
+
+### T20: Real Detector + latency bench
+**Description:** Implement `Detector.load/new_call/analyze` on the trained checkpoint (transcript prompt, GRU state in `CallState`), and `bench.py`.
+**Acceptance criteria:**
+- [ ] `analyze` over a call gives the same results as `evaluate.py` on that call
+- [ ] ≤ 0.6 s per 2 s window on a Kaggle T4 (p95)
+**Verification:** `pytest -q tests/scam_model/test_detector.py` (tiny model); `python -m scam_model.bench --ckpt runs/s2 --device cuda`
+**Dependencies:** T18, T19
+**Files:** `scam_model/detector.py`, `scam_model/bench.py`, `tests/scam_model/test_detector.py`
+**Size:** M
+
+### ✅ Checkpoint C (human review)
+- [ ] Real-voice test: ≥ 80% scams alerted, ≤ 20% false alarms
+- [ ] Call-level WER reported (≤ 10% target; best result accepted)
+- [ ] Latency within budget
+
+---
+
+## Phase 3a: Backend service (against StubDetector; can start right after T4)
+
+### T13: Streaming windowing
+**Description:** `live_app/windows.py`: PCM16 bytes → float32, resample any 8–48 kHz rate to 16 kHz, cut into 2 s windows across arbitrary frame sizes, flush a partial window ≥ 0.5 s on stop, RMS silence check.
+**Acceptance criteria:**
+- [ ] Correct window count and length for 8/16/44.1/48 kHz input with odd frame sizes
+- [ ] Partial-window and silence behaviour as specified
+**Verification:** `pytest -q tests/live_app/test_windows.py`
+**Dependencies:** T1
+**Files:** `live_app/windows.py`, `tests/live_app/test_windows.py`
+**Size:** S
+
+### T14: Session state + registry
+**Description:** `live_app/session.py`: results list, alert latch, messages built from results (`window`/`alert`), error windows keep the previous `CallState`, summary export, in-memory registry keeping the last 50 calls.
+**Acceptance criteria:**
+- [ ] Alert is sent once, at the first window ≥ 75
+- [ ] Error window keeps state and the next window continues
+- [ ] Summary round-trips through JSON; registry evicts the oldest call
+**Verification:** `pytest -q tests/live_app/test_session.py`
+**Dependencies:** T4
+**Files:** `live_app/session.py`, `tests/live_app/test_session.py`
+**Size:** S
+
+### T15: FastAPI server
+**Description:** `live_app/server.py` + `__main__.py`: `/health`, `WS /ws/call` (start/audio/stop protocol), per-call inference worker off the event loop, `lag` messages, `/calls/{id}`, `API_TOKEN` check, CORS allow-list, 4-call and 15-min caps, `--stub` / `--ckpt` / `--window` flags.
+**Acceptance criteria:**
+- [ ] `TestClient` full flow: start → audio → windows → alert → stop → summary
+- [ ] Bad token, malformed message, and over-limit calls are rejected cleanly
+- [ ] `/docs` shows the HTTP endpoints
+**Verification:** `pytest -q tests/live_app/test_server.py`; `python -m live_app --stub` then open `/health`
+**Dependencies:** T13, T14
+**Files:** `live_app/server.py`, `live_app/__main__.py`, `tests/live_app/test_server.py`
+**Size:** M
+
+### T16: Reference replay client
+**Description:** `live_app/replay.py`: decode a file with ffmpeg, stream PCM16 at real-time pace over the WebSocket, print each result and the delay from window end to result. Doubles as a working example for the frontend teammate.
+**Acceptance criteria:**
+- [ ] Against `--stub`, streams a test audio file and prints windows, alert, and summary
+- [ ] Reports average and max delay per window
+**Verification:** `python -m live_app --stub` + `python -m live_app.replay samples/<file>.m4a --token dev`
+**Dependencies:** T15
+**Files:** `live_app/replay.py`
+**Size:** S
+
+### ✅ Checkpoint 3a (handoff to frontend teammate)
+- [ ] All `tests/live_app` pass against the stub
+- [ ] Teammate has the SPEC-live-app API section and a running `--stub` server
+
+---
+
+## Phase 3b: Deploy
+
+### T21: Kaggle serving + end-to-end run
+**Description:** `notebooks/serve.ipynb`: attach the checkpoint dataset, start the server with the real `Detector`, start a `cloudflared` quick tunnel, print the public URL. Run `replay.py` through the tunnel on 2 scam and 2 normal real-voice test samples, and record a backup demo run.
+**Acceptance criteria:**
+- [ ] Results arrive ≤ 2 s after each window through the tunnel, with no growing lag over 3 min
+- [ ] Replay results match `evaluate.py` for the same calls
+- [ ] The frontend teammate connects to the URL successfully
+**Verification:** Manual: replay delay report + teammate confirmation
+**Dependencies:** T16, T20, Checkpoint C
+**Files:** `notebooks/serve.ipynb`
+**Size:** S
+
+### ✅ Checkpoint D (complete)
+- [ ] All success criteria in SPEC-data-gen, SPEC-model, and SPEC-live-app met
+- [ ] Demo rehearsed end to end with the frontend

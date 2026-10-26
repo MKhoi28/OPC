@@ -1,0 +1,73 @@
+# Capability Map: Live Scam-Call Detector
+
+One model listens to a call in 2 s windows and, in a **single forward pass**, writes the transcript and scores scam risk, with the phrases that raised it. There's no separate speech-to-text model feeding a classifier, so no compounding errors or double cost.
+
+| Module id | Responsibility | Depends on | Spec |
+|---|---|---|---|
+| `data-gen` | LLM-written scam/normal call scripts with hook labels → Vietnamese TTS audio (two voices) → phone-line augmentation → dataset with phrase and word timings. Also defines the format for the team's role-played test calls. | — | [SPEC-data-gen.md](SPEC-data-gen.md) |
+| `model` | Two-head model (PhoWhisper encoder + transcript decoder + risk head + call memory), Colab/Kaggle training, evaluation, exported checkpoint with an `analyze()` interface | `data-gen` | [SPEC-model.md](SPEC-model.md) |
+| `live-app` | **Backend service**: WebSocket audio stream → 2 s windows → inference → streamed results (transcript, risk, flags, alert at 75, summary export), hosted on Kaggle behind a tunnel. A teammate builds the frontend against its API contract. | `model` | [SPEC-live-app.md](SPEC-live-app.md) |
+
+**Build order:** `data-gen` → `model` → `live-app`. `live-app` can start early against a stub `analyze()`.
+
+**Contracts at the boundaries:**
+- `data-gen` → `model`: the dataset format, defined in SPEC-data-gen.md.
+- `model` → `live-app`: the `Detector.analyze()` interface, defined in SPEC-model.md.
+
+## Decisions log
+| # | Decision | Date |
+|---|---|---|
+| 1 | Product: live scam-call detector prototype for the competition (from FirstMeetingDetails.docx) | 2026-10-26 |
+| 2 | Own end-to-end model, **fine-tuned** from a pretrained Vietnamese speech model (not trained from scratch: far too little data) | 2026-10-26 |
+| 3 | Windows of **2 s**, live | 2026-10-26 |
+| 4 | Training data: **1000** synthetic calls (LLM + TTS) + role-played calls (≤ 40% of training windows). Test data: 20 held-out role-played calls, speaker-disjoint | 2026-10-26 |
+| 5 | Targets: ≥ 8/10 role-played scam calls trigger the alert, ≤ 2/10 normal calls do | 2026-10-26 |
+| 6 | Privacy and on-prem concerns skipped for the prototype | 2026-10-26 |
+| 7 | Training **and demo** on Kaggle GPUs | 2026-10-26 |
+| 8 | Human-in-the-loop: the system only alerts, never blocks | 2026-10-26 |
+| 9 | Transcript target: call-level **WER ≤ 10%** on role-play test | 2026-10-26 |
+| 10 | We build the **backend only**; a teammate builds the frontend | 2026-10-26 |
+| 11 | **No role-play recordings for now.** Real human speech comes from public datasets (see below); role-play plugs in later through the same converter | 2026-10-26 |
+| 12 | Deadline: **2 months → demo ready by 2026-12-21**, buffer to 2026-12-26 | 2026-10-26 |
+| 13 | WER ≤ 10% is a target, not a gate: if unreachable, continue with the best result | 2026-10-26 |
+| 14 | Backbone **PhoWhisper-medium**; encoder input padded to 30 s; previous-transcript prompt; no left context (T2 spike) | 2026-10-26 |
+
+## Model choices (checked 2026-10-26)
+| Role | Pick | Why | Fallback |
+|---|---|---|---|
+| Speech backbone | **`vinai/PhoWhisper-medium`** (769M), chosen in T2 | Best published Vietnamese WER among open Whisper-family models (844 h of accented Vietnamese). T2, zero-shot on 30 min of VietMed `Tel` in 2 s windows: **medium 15.4% WER, 395 ms mean / 549 ms p95 per window** (RTX 4060, fp16) vs small 20.9% / 223 ms. Large not run: about 2× medium's compute would miss the 0.6 s budget. | `parakeet-ctc-0.6b-vi` (NVIDIA): faster for short windows, but NVIDIA Community License + NeMo toolkit. Switch only if PhoWhisper misses the latency target. |
+| Script-writing LLM | **Gemini Flash-class** (config value) | Cheap, structured JSON output, good Vietnamese. No current Vietnamese LLM ranking found, so a 10-script trial decides. | Claude / GPT / Qwen |
+| TTS | **VieNeu-TTS** + **G-OmniVoice** | Apache 2.0, voice cloning from a few seconds of audio; two engines give more voice variety | Avoid F5-TTS-Vietnamese / viXTTS (non-commercial licenses) |
+
+Licenses must be re-checked on each model's Hugging Face page before use. PhoWhisper's GitHub says Apache 2.0 while its HF card says BSD-3; both are permissive.
+
+## Real-speech sources (interim, replacing role-play)
+| Source | Use | License (verify on the dataset page) |
+|---|---|---|
+| `vietkemmai/Data_voice_AI_human_scam` (HF) | **Checked in T2: its audio is labelled human vs AI voice (deepfake), not scam.** Scam labels exist only in `scamtext_dataset.txt`: 11,430 short chat-style text utterances (`__label__scam` / `__label__normal`). Use: style examples for the script LLM; optionally TTS-rendered as extra short clips. **Not a real-voice scam test set.** | research / non-commercial |
+| `leduckhai/VietMed` (HF) | Medical speech, 8 kHz, ~16 h labelled; conditions include **`Tel` (telephone, ~64 min in test)**. Utterance file names hold start/end times, so whole recordings can be stitched back together. → transcript head + **WER benchmark (`Tel`)** | MIT (confirmed on HF) |
+| Common Voice vi (Mozilla) | Many speakers → voice-cloning references for TTS + plain-speech mix | CC0 |
+| Bud500 (HF) | Extra spontaneous speech for the transcript head, if needed | CC BY-NC-SA 4.0 (research only) |
+
+Non-commercial licenses are acceptable for the competition prototype, but **must be replaced before any commercial use**.
+
+**No public Vietnamese scam-call audio exists** (checked 2026-10-26). Until role-play is recorded, scam detection can only be measured on held-out synthetic calls, and real-voice accuracy is unknown.
+
+## Shared repository layout
+```
+SPEC.md, SPEC-<module>.md
+tasks/plan.md, tasks/todo.md
+pyproject.toml          one project; extras: [data], [train], [app], [dev]
+data_gen/               module data-gen
+scam_model/             module model
+live_app/               module live-app
+notebooks/              Colab/Kaggle notebooks (thin: they call the packages)
+tests/<module>/         offline tests per module
+data/                   gitignored: synthetic/, roleplay/, voices/
+runs/                   gitignored: checkpoints, eval reports
+```
+
+## Global boundaries
+- **Always:** keep secrets in `.env`; run `pytest -q` and `ruff check .` before calling a task done; split data by *call*, never by window; keep the 20 role-play **test** calls out of training and tuning.
+- **Ask first:** adding a dependency not listed in a module spec; changing a boundary contract; changing the 75 threshold or the detection targets; anything that costs money (paid API tiers, Colab Pro).
+- **Never:** commit `.env`, keys, model weights, or audio; use real people's names, ID numbers, or account numbers in scripts; add automatic call blocking.
