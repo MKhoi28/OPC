@@ -12,7 +12,7 @@ dependencies = ["numpy"]
 [project.optional-dependencies]
 data = ["google-genai", "soundfile", "scipy"]
 train = ["torch", "transformers", "peft", "datasets", "safetensors", "jiwer"]
-app = ["fastapi", "uvicorn[standard]", "scipy"]
+app = ["fastapi", "uvicorn[standard]", "scipy", "websockets"]
 dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]

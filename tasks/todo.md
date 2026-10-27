@@ -252,15 +252,17 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T16: Reference replay client
 **Description:** `live_app/replay.py`: decode a file with ffmpeg, stream PCM16 at real-time pace over the WebSocket, print each result and the delay from window end to result. Doubles as a working example for the frontend teammate.
 **Acceptance criteria:**
-- [ ] Against `--stub`, streams a test audio file and prints windows, alert, and summary
-- [ ] Reports average and max delay per window
+- [x] Against `--stub`, streams a test audio file and prints windows, alert, and summary
+- [x] Reports average and max delay per window
+
+**Result (2026-10-27):** decodes to 16 kHz mono with ffmpeg and sends 100 ms frames, each only once its audio "has been spoken", so delay = result arrival − end of that window's audio. `--token` defaults to `$API_TOKEN`, `--caller` tags the call for `GET /calls?caller=`. Manual run against `--stub`: 12 s m4a, piped output (Vietnamese prints on Windows), 6 windows, alert at 8.0 s, summary, delay avg 0.02 s / max 0.03 s; the call shows in `GET /calls` with its caller; the token never appears in the server log. Tests run a real uvicorn server on a free port (TestClient isn't a real socket).
 **Verification:** `python -m live_app --stub` + `python -m live_app.replay samples/<file>.m4a --token dev`
 **Dependencies:** T15
 **Files:** `live_app/replay.py`
 **Size:** S
 
 ### ✅ Checkpoint 3a (handoff to frontend teammate)
-- [ ] All `tests/live_app` pass against the stub
+- [x] All `tests/live_app` pass against the stub
 - [ ] Teammate has the SPEC-live-app API section and a running `--stub` server
 
 ---

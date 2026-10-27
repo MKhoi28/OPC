@@ -49,14 +49,14 @@ Endpoints are also documented automatically at `/docs` (FastAPI OpenAPI page). T
 - Python 3.11, `fastapi`, `uvicorn[standard]` (WebSockets), `numpy`, `scipy.signal.resample_poly` (resampling)
 - `scam_model.Detector` (or `StubDetector` before the model exists)
 - Demo hosting: Kaggle notebook (GPU) + **`cloudflared` quick tunnel** for a public `https://…trycloudflare.com` URL. Kaggle allows no inbound connections, so a tunnel is required.
-- Reference client: `websockets` (dev extra), `ffmpeg` for decoding files
+- Reference client: `websockets` (app extra), `ffmpeg` on PATH for decoding files
 
 ## Commands
 ```powershell
 pip install -e .[app,dev]
 python -m live_app --stub --port 8000                       # API with fake detector, for frontend development
 python -m live_app --ckpt runs/s2 --port 8000               # real model
-python -m live_app.replay samples/rp-001.m4a --url ws://127.0.0.1:8000/ws/call --token dev
+python -m live_app.replay samples/rp-001.m4a --token dev   # --url defaults to ws://127.0.0.1:8000/ws/call; --caller optional
 pytest -q tests/live_app
 ```
 `notebooks/serve.ipynb` (Kaggle): attach the checkpoint dataset, start the server, start `cloudflared`, print the public URL.

@@ -19,7 +19,13 @@ python -m live_app --stub --port 8000
 - WebSocket: `ws://127.0.0.1:8000/ws/call?token=dev`
 - Allowed browser origin: `http://localhost:5173` (set `ALLOWED_ORIGINS` to a comma-separated list for others)
 
-The stub ignores what the audio says and replays a scripted scam call whose risk climbs 20 points per 2 s window, so the alert fires about 8 s into a call. The API is in [SPEC-live-app.md](SPEC-live-app.md) and, for the frontend, in [Frontend_Handoff.docx](Frontend_Handoff.docx).
+To see a call end to end, stream an audio file of your own (m4a, mp3, wav, …; 10 s or more so the stub's alert shows; needs `ffmpeg` on PATH) in a second terminal. It prints each window, the alert, the summary, and the delay per window:
+
+```powershell
+python -m live_app.replay path\to\your-call.m4a --token dev
+```
+
+[live_app/replay.py](live_app/replay.py) is also the smallest working client for the protocol. The stub ignores what the audio says and replays a scripted scam call whose risk climbs 20 points per 2 s window, so the alert fires about 8 s into a call. The API is in [SPEC-live-app.md](SPEC-live-app.md) and, for the frontend, in [Frontend_Handoff.docx](Frontend_Handoff.docx).
 
 ## Repository
 
