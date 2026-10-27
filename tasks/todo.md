@@ -70,8 +70,10 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T5: Script generation + validation
 **Description:** `data_gen/scripts.py`: prompt + JSON schema, balanced sampling over patterns (50/50, ≥ 30% hard negatives), validation rules from SPEC-data-gen (phrase count and length, hook counts, fake-number regex), retry on invalid output, generator metadata.
 **Acceptance criteria:**
-- [ ] Each validation rule has a passing and a failing test (fake LLM)
-- [ ] `--n 20` against the real LLM produces 20 valid scripts with balanced labels
+- [x] Each validation rule has a passing and a failing test (fake LLM)
+- [x] `--n 20` against the real LLM produces 20 valid scripts with balanced labels
+
+**Result (2026-10-27):** gemini-3.5-flash-lite, prompt v3: 20/20 valid, 10 scam / 10 normal, all 13 patterns, 8/10 normals hard negatives, 20–45 phrases (avg 34), 0 refusals. 23 requests for 20 scripts: the 3 retries were all phrases over 12 words with no punctuation to split at. So T10's 1000 scripts need ~1150 requests ≈ 2.5 days of the 500/day free quota. The loop is now `generate()` (fake-LLM tests: retry, refusal, give-up, metadata, resume). `plan()` alternates scam/normal so `plan(k) == plan(n)[:k]`: `--n 1000` into the same `--out` keeps these 20 and stays balanced if stopped early; resume refuses a folder whose labels don't match the plan. The daily-quota 429 exits with "rerun later: it resumes".
 **Verification:** `pytest -q tests/data_gen/test_scripts.py`; manual run `python -m data_gen.scripts --n 20`
 **Dependencies:** Checkpoint A
 **Files:** `data_gen/scripts.py`, `tests/data_gen/test_scripts.py`

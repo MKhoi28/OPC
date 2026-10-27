@@ -1,6 +1,6 @@
 """Script generation (SPEC-data-gen.md): an LLM writes Vietnamese call scripts, validated here.
 
-python -m data_gen.scripts --n 10 --out data/scripts_trial
+python -m data_gen.scripts --n 20 --out data/scripts      # later --n 1000, same --out: it resumes
 """
 
 from __future__ import annotations
@@ -10,7 +10,9 @@ import json
 import os
 import random
 import re
+import sys
 import urllib.request
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -94,15 +96,19 @@ class Script:
 
 
 def plan(n: int) -> list[tuple[str, str]]:
-    """Balanced labels; normal patterns cycle hard negatives first, so they stay ≥ 30%."""
+    """Scam and normal alternate, so plan(k) == plan(n)[:k]: a run stopped early is still
+    balanced, and a bigger --n resumes the same ids. Normal patterns cycle hard negatives first,
+    so they stay ≥ 30%."""
     normal = [
         *HARD_NEGATIVE_PATTERNS,
         *(p for p in NORMAL_PATTERNS if p not in HARD_NEGATIVE_PATTERNS),
     ]
-    n_scam = (n + 1) // 2
-    scams = [("scam", SCAM_PATTERNS[i % len(SCAM_PATTERNS)]) for i in range(n_scam)]
-    normals = [("normal", normal[i % len(normal)]) for i in range(n - n_scam)]
-    return scams + normals
+    return [
+        ("scam", SCAM_PATTERNS[i // 2 % len(SCAM_PATTERNS)])
+        if i % 2 == 0
+        else ("normal", normal[i // 2 % len(normal)])
+        for i in range(n)
+    ]
 
 
 def load_style_examples(path: Path = STYLE_PATH) -> list[str]:
@@ -245,32 +251,35 @@ def _gemini():
     return complete, model
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, required=True)
-    ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--seed", type=int, default=0)
-    args = ap.parse_args()
-
-    _load_dotenv()
-    if os.environ.get("SCRIPT_LLM", "gemini") != "gemini":
-        raise SystemExit("only SCRIPT_LLM=gemini is implemented")
-    complete, model = _gemini()
-    rng = random.Random(args.seed)
-    examples = load_style_examples()
-    args.out.mkdir(parents=True, exist_ok=True)
-    gen = {"model": model, "prompt_version": PROMPT_VERSION}
-
+def generate(
+    n: int,
+    out: Path,
+    complete: Callable[[str], str | None],
+    examples: list[str],
+    gen: dict,
+    rng: random.Random,
+) -> tuple[int, int]:
+    """Write one valid script per plan(n) entry to out/, retrying invalid output up to
+    MAX_ATTEMPTS. Existing files are kept (resumable). Return (refusals, failed)."""
+    out.mkdir(parents=True, exist_ok=True)
     refusals = failed = 0
-    with open(args.out / "log.jsonl", "a", encoding="utf-8") as log:
-        for i, (label, pattern) in enumerate(plan(args.n)):
+    with open(out / "log.jsonl", "a", encoding="utf-8") as log:
+        for i, (label, pattern) in enumerate(plan(n)):
             call_id = f"syn-{i:06d}"
-            if (args.out / f"{call_id}.json").exists():
-                continue  # resumable
+            path = out / f"{call_id}.json"
+            if path.exists():
+                old = json.loads(path.read_text(encoding="utf-8"))
+                if (old["label"], old["pattern"]) != (label, pattern):  # a folder from another plan
+                    raise SystemExit(
+                        f"{path} is {old['label']}/{old['pattern']} but the plan says "
+                        f"{label}/{pattern}: use a new --out"
+                    )
+                continue
             for attempt in range(MAX_ATTEMPTS):
                 prompt = build_prompt(label, pattern, rng.sample(examples, N_STYLE_EXAMPLES))
                 print(
-                    f"{call_id} {label}/{pattern}: asking {model} (attempt {attempt + 1})...",
+                    f"{call_id} {label}/{pattern}: asking {gen['model']} "
+                    f"(attempt {attempt + 1})...",
                     flush=True,
                 )
                 raw = complete(prompt)
@@ -291,13 +300,42 @@ def main() -> None:
                     + "\n"
                 )
                 if not problems:
-                    (args.out / f"{call_id}.json").write_text(
+                    path.write_text(
                         json.dumps(asdict(script), ensure_ascii=False, indent=1), encoding="utf-8"
                     )
                     break
             else:
                 failed += 1
             print(f"{call_id} {label}/{pattern}: {'ok' if not problems else problems[:3]}")
+    return refusals, failed
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--n", type=int, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--seed", type=int, default=0)
+    args = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")  # problems quote Vietnamese; Windows pipes use cp1252
+
+    _load_dotenv()
+    if os.environ.get("SCRIPT_LLM", "gemini") != "gemini":
+        raise SystemExit("only SCRIPT_LLM=gemini is implemented")
+    from google.genai import errors
+
+    complete, model = _gemini()
+    gen = {"model": model, "prompt_version": PROMPT_VERSION}
+    try:
+        refusals, failed = generate(
+            args.n, args.out, complete, load_style_examples(), gen, random.Random(args.seed)
+        )
+    except errors.APIError as e:
+        if e.code != 429:
+            raise
+        # short-term 429s are already retried in _gemini, so this one is the daily quota
+        raise SystemExit(
+            f"Gemini quota reached ({e.message}). Rerun the same command later: it resumes."
+        ) from e
     print(f"refusals: {refusals}, scripts failed after {MAX_ATTEMPTS} attempts: {failed}")
 
 

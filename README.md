@@ -52,10 +52,10 @@ ruff check .
 
 Secrets go in `.env` (copy `.env.example`): `GEMINI_API_KEY` and `GEMINI_MODEL` for script generation, `HF_TOKEN` for Hugging Face. Never commit `.env`; ask a teammate for the values. The server does **not** read `.env`: set `API_TOKEN` and `ALLOWED_ORIGINS` in the shell (`$env:API_TOKEN="..."`) or as Kaggle secrets.
 
-Generate trial call scripts (uses the Gemini free tier):
+Generate call scripts (uses the Gemini free tier, ~500 requests/day). It resumes, so a bigger `--n` into the same folder only asks for the new ones:
 
 ```powershell
-python -m data_gen.scripts --n 10 --out data/scripts_trial
+python -m data_gen.scripts --n 20 --out data/scripts
 ```
 
 GPU work (TTS rendering, training, the demo server) runs on Kaggle; see the task notes in [tasks/todo.md](tasks/todo.md).

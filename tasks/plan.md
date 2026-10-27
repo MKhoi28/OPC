@@ -50,7 +50,7 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 **Checkpoint A:** backbone chosen and recorded in SPEC.md; WER ≤ 10% looks reachable; script and voice quality approved by a native speaker.
 
 ### Phase 1: Data (data-gen) — in parallel with Phase 3a
-- [ ] T5: Script generation + validation
+- [x] T5: Script generation + validation
 - [ ] T6: Phrase-by-phrase TTS rendering → audio.wav + meta.json
 - [ ] T7: Phone-line augmentation
 - [ ] T8: Word-level forced alignment
