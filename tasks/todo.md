@@ -82,10 +82,12 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T6: Phrase-by-phrase TTS rendering
 **Description:** `data_gen/render.py`: render each phrase with the assigned voice (caller/callee, VieNeu-TTS), concatenate with natural pauses (150–600 ms), write `audio.wav` (16 kHz mono PCM16) + `meta.json` with phrase timings + `manifest.csv`.
 **Acceptance criteria:**
-- [ ] Phrase timings match the concatenated audio exactly (tested with a fake sine-wave TTS)
-- [ ] Voice pairs rotate (≥ 2 distinct pairs per 100 calls)
-- [ ] Re-running skips calls that already exist (so Kaggle sessions can resume)
-- [ ] Natural pauses (T3 rating: gaps and stops sounded unnatural): trim each phrase's leading/trailing TTS silence; short gaps (≈ 50–200 ms) inside a speaker's run, longer (≈ 150–500 ms) at turn changes
+- [x] Phrase timings match the concatenated audio exactly (tested with a fake sine-wave TTS)
+- [x] Voice pairs rotate (≥ 2 distinct pairs per 100 calls)
+- [x] Re-running skips calls that already exist (so Kaggle sessions can resume)
+- [x] Natural pauses (T3 rating: gaps and stops sounded unnatural): trim each phrase's leading/trailing TTS silence; short gaps (≈ 50–200 ms) inside a speaker's run, longer (≈ 150–500 ms) at turn changes
+
+**Result (2026-10-27):** `render_call` trims TTS silence (−40 dB of the phrase's loudest 10 ms), resamples 48 → 16 kHz, and counts phrase times in samples. Voices are seeded by `call_id`, so a resumed run assigns the same pair. Held-out voices: every 10th reference voice is test-only, and 1 scam + 1 normal call in every 20 ids goes to `out/test/` (≈ 100 of 1000), because the interim test set needs unseen voices and T10's render can't be redone cheaply. `meta.json` is written last, atomically (the resume marker); `manifest.csv` is rebuilt from all `meta.json` files; one failing call is logged and skipped. **Not yet heard:** the pauses are tested on a sine "voice" only; listen to `--limit 2` on Kaggle before T10. The voice pool (≥ 20 Common Voice speakers as `<voice_id>.wav`) is built in T10.
 **Verification:** `pytest -q tests/data_gen/test_render.py`
 **Dependencies:** T5
 **Files:** `data_gen/render.py`, `tests/data_gen/test_render.py`

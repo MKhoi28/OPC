@@ -1,0 +1,133 @@
+import csv
+import json
+import random
+
+import numpy as np
+import pytest
+import soundfile as sf
+
+from data_gen.render import SR, TURN_GAP, assign, render_all, render_call, trim
+
+TTS_SR = 48_000  # VieNeu's rate: resampling is part of what's tested
+LEAD = 0.1  # silence the fake TTS puts around each phrase, like a real engine
+WORD_S = 0.05
+
+
+def fake_say(text: str, voice_id: str) -> np.ndarray:
+    """A sine 'voice': 50 ms per word, pitch per voice, padded with silence."""
+    t = np.arange(round(len(text.split()) * WORD_S * TTS_SR)) / TTS_SR
+    tone = 0.5 * np.sin(2 * np.pi * (200 + 10 * len(voice_id)) * t)
+    pad = np.zeros(round(LEAD * TTS_SR))
+    return np.concatenate([pad, tone, pad]).astype(np.float32)
+
+
+def script(call_id="syn-000000", label="scam") -> dict:
+    speakers = ["caller", "caller", "callee", "caller", "callee", "callee"]
+    phrases = [
+        {"speaker": s, "text": " ".join(["chào"] * (i + 2)), "hook": "none"}
+        for i, s in enumerate(speakers)
+    ]
+    phrases[0]["hook"] = "urgency"
+    gen = {"model": "fake", "prompt_version": "test"}
+    return {
+        "call_id": call_id,
+        "label": label,
+        "pattern": "fake_bank",
+        "phrases": phrases,
+        "gen": gen,
+    }
+
+
+VOICES = {"caller": "va", "callee": "vbb"}
+
+
+def test_phrase_times_match_the_audio_exactly():
+    audio, phrases = render_call(script(), fake_say, TTS_SR, VOICES, random.Random(0))
+    assert len(audio) == round(phrases[-1]["end_s"] * SR)  # nothing after the last phrase
+    for i, p in enumerate(phrases):
+        a, b = round(p["start_s"] * SR), round(p["end_s"] * SR)
+        assert (b - a) / SR == pytest.approx((i + 2) * WORD_S, abs=0.011)  # TTS silence trimmed
+        assert np.abs(audio[a : a + 80]).max() > 0.1 and np.abs(audio[b - 80 : b]).max() > 0.1
+        if i:
+            gap = audio[round(phrases[i - 1]["end_s"] * SR) : a]
+            assert np.abs(gap).max() < 0.02  # only resampler ringing in the pause
+    assert [p["hook"] for p in phrases][:2] == ["urgency", "none"]  # script fields kept
+
+
+def test_pauses_are_short_within_a_speaker_and_longer_at_turns():
+    for seed in range(20):
+        _, phrases = render_call(script(), fake_say, TTS_SR, VOICES, random.Random(seed))
+        for prev, p in zip(phrases, phrases[1:], strict=False):
+            gap = p["start_s"] - prev["end_s"]
+            lo, hi = (0.05, 0.2) if p["speaker"] == prev["speaker"] else TURN_GAP
+            assert lo - 1e-9 <= gap <= hi + 1e-9
+
+
+def test_trim_rejects_silence():
+    with pytest.raises(ValueError, match="silence"):
+        trim(np.zeros(4800, dtype=np.float32), TTS_SR)
+
+
+def test_voice_pairs_rotate_and_test_voices_are_held_out():
+    voices = [f"cv{i:03d}" for i in range(30)]
+    plans = [assign(f"syn-{i:06d}", voices) for i in range(100)]
+    test = [i for i, (split, _, _) in enumerate(plans) if split == "test"]
+    assert len(test) == 10 and sum(i % 2 == 0 for i in test) == 5  # 10%, half scam
+    used = {split: {v for s, *vs in plans if s == split for v in vs} for split in ("train", "test")}
+    assert not used["train"] & used["test"]
+    assert len({(c, e) for _, c, e in plans}) >= 2 and all(c != e for _, c, e in plans)
+    assert assign("syn-000007", voices) == plans[7]  # same call, same voices on a resumed run
+
+
+def test_too_few_voices_fails_before_rendering(tmp_path):
+    (tmp_path / "s").mkdir()
+    for i in (0, 19):  # syn-000019 is a test call
+        (tmp_path / "s" / f"syn-{i:06d}.json").write_text(json.dumps(script()), encoding="utf-8")
+    calls = []
+    with pytest.raises(ValueError, match="test voices"):
+        render_all(tmp_path / "s", tmp_path / "o", lambda *a: calls.append(a), TTS_SR, ["a", "b"])
+    assert calls == []
+
+
+def test_render_all_writes_the_dataset_and_resumes(tmp_path):
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    for i in range(3):
+        s = script(f"syn-{i:06d}", "scam" if i % 2 == 0 else "normal")
+        (scripts / f"{s['call_id']}.json").write_text(json.dumps(s), encoding="utf-8")
+    calls = []
+
+    def say(text, voice_id):
+        calls.append(voice_id)
+        if text == "boom":
+            raise RuntimeError("CUDA out of memory")
+        return fake_say(text, voice_id)
+
+    voices = ["v1", "v2", "v3"]
+    bad = script("syn-000003")
+    bad["phrases"][2]["text"] = "boom"
+    (scripts / "syn-000003.json").write_text(json.dumps(bad), encoding="utf-8")
+    assert render_all(scripts, tmp_path / "out", say, TTS_SR, voices) == (3, 1)
+
+    d = tmp_path / "out" / "train"
+    meta = json.loads((d / "syn-000001" / "meta.json").read_text(encoding="utf-8"))
+    assert (meta["label"], meta["source"], meta["split"]) == ("normal", "synthetic", "train")
+    assert meta["gen"] == {"model": "fake", "prompt_version": "test", "tts": "vieneu-tts-v3-turbo"}
+    assert set(meta["voices"].values()) <= set(voices) and len(set(meta["voices"].values())) == 2
+    info = sf.info(str(d / "syn-000001" / "audio.wav"))
+    assert (info.samplerate, info.channels, info.subtype) == (SR, 1, "PCM_16")
+    assert info.frames == round(meta["phrases"][-1]["end_s"] * SR)
+    assert not (d / "syn-000003" / "meta.json").exists()  # the failed call stays to-do
+
+    with open(d / "manifest.csv", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert [r["call_id"] for r in rows] == ["syn-000000", "syn-000001", "syn-000002"]
+    assert float(rows[1]["duration_s"]) == pytest.approx(info.frames / SR, abs=0.01)
+    assert rows[1]["voice_pair"] == f"{meta['voices']['caller']}+{meta['voices']['callee']}"
+
+    calls.clear()
+    assert render_all(scripts, tmp_path / "out", say, TTS_SR, voices) == (
+        0,
+        1,
+    )  # only the failed one
+    assert len(calls) == 3  # it got as far as "boom" again; done calls weren't re-rendered

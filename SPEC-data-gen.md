@@ -21,16 +21,20 @@ This module also converts **public real-speech datasets** (see SPEC.md) into the
 
 ## Dataset format (contract with `model`)
 ```
-data/<split>/<call_id>/audio.wav      16 kHz, mono, PCM16
-data/<split>/<call_id>/meta.json
-data/<split>/manifest.csv             call_id,label,pattern,duration_s,voice_pair,source
+data/<set>/<split>/<call_id>/audio.wav   16 kHz, mono, PCM16; <set> = synthetic | roleplay, <split> = train | test
+data/<set>/<split>/<call_id>/meta.json
+data/<set>/<split>/manifest.csv          call_id,label,pattern,duration_s,voice_pair,source
 ```
+Synthetic test calls (1 scam + 1 normal in every 20 call ids, ~100 of 1000) use only test voices (every 10th reference voice), so they are the interim held-out-voice test set. The 85/15 train/val split is made by `model` inside `train/`.
 ```json
 {
   "call_id": "syn-000123",
   "label": "scam",                       // scam | normal
   "pattern": "fake_police",              // see taxonomy
   "source": "synthetic",                 // synthetic | roleplay
+  "split": "train",                      // train | test
+  "voices": {"caller": "cv-0042", "callee": "cv-0107"},
+  "gen": {"model": "gemini-3.5-flash-lite", "prompt_version": "v3", "tts": "vieneu-tts-v3-turbo"},
   "phrases": [
     {"start_s": 0.00, "end_s": 2.31, "speaker": "caller",
      "text": "Alo, tôi là cán bộ công an quận Hai.",
@@ -39,7 +43,7 @@ data/<split>/manifest.csv             call_id,label,pattern,duration_s,voice_pai
   ]
 }
 ```
-Role-played calls carry the same fields. Speaker and hook per phrase are added by the recorder in the transcript file, one phrase per line: `caller: [urgency] text` or `callee: text` (no bracket = `none`). Timings come from forced alignment. Full recording format: tasks/todo.md T23.
+`words` are added by forced alignment (T8); `render` writes phrases without them. Role-played calls carry the same fields (`voices` = speaker nicknames). Speaker and hook per phrase are added by the recorder in the transcript file, one phrase per line: `caller: [urgency] text` or `callee: text` (no bracket = `none`). Timings come from forced alignment. Full recording format: tasks/todo.md T23.
 
 **Hook taxonomy:** `none`, `authority_impersonation`, `urgency`, `fear_of_loss`, `credential_request` (OTP, password, ID photo), `money_transfer`, `secrecy` ("don't tell anyone"), `reward_lure` (prize, refund).
 
