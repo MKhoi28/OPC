@@ -27,12 +27,13 @@ One model listens to a call in 2 s windows and, in a **single forward pass**, wr
 | 8 | Human-in-the-loop: the system only alerts, never blocks | 2026-10-26 |
 | 9 | Transcript target: call-level **WER ≤ 10%** on role-play test | 2026-10-26 |
 | 10 | We build the **backend only**; a teammate builds the frontend | 2026-10-26 |
-| 11 | **No role-play recordings for now.** Real human speech comes from public datasets (see below); role-play plugs in later through the same converter | 2026-10-26 |
+| 11 | ~~No role-play recordings for now.~~ Superseded by 17. Real human speech comes from public datasets (see below) until then | 2026-10-26 |
 | 12 | Deadline: **2 months → demo ready by 2026-12-21**, buffer to 2026-12-26 | 2026-10-26 |
 | 13 | WER ≤ 10% is a target, not a gate: if unreachable, continue with the best result | 2026-10-26 |
 | 14 | Backbone **PhoWhisper-medium**; encoder input padded to 30 s; previous-transcript prompt; no left context (T2 spike) | 2026-10-26 |
 | 15 | **B2B for telecom operators** (Viettel, VNPT; FirstMeetingDetails.docx). The operator streams call audio from its network, so iOS/Android limits on third-party call audio don't apply. Demo = simulated call streams (file mode); the frontend is an **operator console** for the fraud team | 2026-10-27 |
 | 16 | Optional `caller`/`callee` on each call + `GET /calls` (filter by caller) for per-number review; in memory only, no database | 2026-10-27 |
+| 17 | **Role-play recordings by 2026-11-01** (T23): 20 speaker-disjoint test calls (10 scam, 10 normal) become the real-voice test set; extra calls go to training. Every speaker consents | 2026-10-27 |
 
 **Open question (team):** the first meeting also lists **network/graph analysis** (e.g. one number making many outbound calls), which no spec covers yet. Options: a simulated demo on fake call records, or pitch-only. In the pitch it is the scale story: cheap graph signals pick the suspicious calls, the audio model confirms them.
 

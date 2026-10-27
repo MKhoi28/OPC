@@ -110,7 +110,7 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Size:** S
 
 ### T9: Public real-speech converter + dataset check
-**Description:** `public.py`: convert VietMed into the dataset format (whole recordings stitched from utterances, 16 kHz wav, transcript, aligned words, `label: null`, `source: public:vietmed`); `Tel` test recordings = fixed WER test split. `check.py`: stats by label/pattern/voice/duration/source, integrity checks, test-split speaker-disjointness check. (The role-play converter is added later, when recordings exist; same format.)
+**Description:** `public.py`: convert VietMed into the dataset format (whole recordings stitched from utterances, 16 kHz wav, transcript, aligned words, `label: null`, `source: public:vietmed`); `Tel` test recordings = fixed WER test split. `check.py`: stats by label/pattern/voice/duration/source, integrity checks, test-split speaker-disjointness check. (Role-play converter: T23.)
 **Acceptance criteria:**
 - [ ] Converter handles missing transcripts and bad audio with clear errors (fixture-based tests)
 - [ ] `check` fails if any test speaker appears in a train sample
@@ -129,6 +129,29 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Dependencies:** T5–T9
 **Files:** `notebooks/datagen.ipynb`
 **Size:** S (code), long-running
+
+### T23: Role-play recordings + converter
+**Description:** Real human voices for the test set (the only real-voice scam test we can have: no public Vietnamese scam audio exists) and for training. Two parts:
+
+**(a) Recordings: you, due 2026-11-01.** No code dependency; start now.
+- **Who:** 2+ speakers. Each one agrees that their voice is used for training, testing and the demo (a written or recorded "yes" is enough). Use nicknames as speaker IDs, not full names.
+- **How many:** 20 **test** calls (10 scam, 10 normal), made only by speakers who appear in no `train` call. Calls beyond those 20 are `train`.
+- **How:** a real phone call, recorded on one phone (call recorder, or speakerphone recorded by a second phone), so the audio sounds like a phone line. 1–3 min each. Start from a T3/T5 script or improvise, but speak naturally. Invented names, numbers and organisations only.
+- **Files** in `samples/` (git-ignored):
+  - `samples/<id>.m4a` (`<id>` like `rp-001`)
+  - `samples/<id>.txt`: a **verbatim** transcript, corrected by listening (what was said, not the script), one phrase per line: `caller: [urgency] Anh phải chuyển tiền ngay.` or `callee: Dạ, em nghe.` (no bracket = `none`). Hooks: `none`, `authority_impersonation`, `urgency`, `fear_of_loss`, `credential_request`, `money_transfer`, `secrecy`, `reward_lure`.
+  - `samples/labels.csv`: `call_id,label,pattern,split,speakers`, e.g. `rp-001,scam,fake_police,test,an;binh`. Patterns: scam `fake_police`, `fake_bank`, `fake_delivery_fee`, `prize_lottery`, `relative_emergency`, `fake_telco`, `investment_job`; normal `bank_reminder`, `delivery`, `family`, `customer_service`, `friend_chat`, `work_call`.
+
+**(b) Converter: `data_gen/roleplay.py`.** Decode to 16 kHz mono (ffmpeg), word timings by forced alignment (T8), phrase times from their first and last word, write `data/roleplay/train/` and `data/roleplay/test/` in the dataset format (`source: "roleplay"`).
+**Acceptance criteria:**
+- [ ] (a) ≥ 20 calls in `samples/` by 2026-11-01: 10 scam + 10 normal marked `test`, no test speaker in any `train` call, a consent "yes" from every speaker
+- [ ] Converter rejects with a clear error: missing or extra `labels.csv` row, missing transcript, unknown hook/speaker/label/pattern/split (fixture tests)
+- [ ] All recordings converted; `check` passes on `data/roleplay`; test split speaker-disjoint
+- [ ] 5 calls checked by ear: phrase timings within ±0.3 s
+**Verification:** `pytest -q tests/data_gen/test_roleplay.py`; `python -m data_gen.roleplay --src samples --out data/roleplay`; `python -m data_gen.check data/roleplay`
+**Dependencies:** (a) none; (b) T8, T9
+**Files:** `data_gen/roleplay.py`, `tests/data_gen/test_roleplay.py`, `.gitignore` (`samples/`)
+**Size:** S (code) + recording time
 
 ### ✅ Checkpoint B (human review)
 - [ ] Dataset stats reviewed (balance, durations, voices, real-speech share)

@@ -14,7 +14,7 @@ Specs: [SPEC.md](../SPEC.md), [SPEC-data-gen.md](../SPEC-data-gen.md), [SPEC-mod
 - **One streaming path.** File mode is the frontend streaming a file at play speed over the same WebSocket as the mic, so the backend has no separate upload path and playback stays in sync for free.
 - **Kaggle for everything heavy.** TTS rendering, training (resumable, because of the 12 h session cap), and the demo server behind a `cloudflared` tunnel.
 - **Real-speech share is a sampling weight** (≤ 40% of training windows), so public data now and role-play later slot in without code changes.
-- **Interim test set:** VietMed `Tel` (WER on real phone audio) + held-out synthetic voices (scam detection). No public real-voice scam audio exists (T2), so real-voice scam accuracy waits for role-play.
+- **Interim test set:** VietMed `Tel` (WER on real phone audio) + held-out synthetic voices (scam detection). No public real-voice scam audio exists (T2), so real-voice scam accuracy waits for role-play: recordings arrive 2026-11-01 (T23), and their 20 test calls become the real-voice test set.
 
 ## Dependency Graph
 ```
@@ -27,6 +27,7 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
               │                            │                     (teammate starts frontend on --stub)
               ▼                            │
    T5 scripts ── T6 render ── T7 augment ── T8 align ── T9 public+check ── T10 bulk run
+   T23 role-play recordings (you, Nov 1) + converter (T8, T9) ────────┤
                                                                       │
                                                             CHECKPOINT B (human)
                                                                       ▼
@@ -53,8 +54,9 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 - [ ] T6: Phrase-by-phrase TTS rendering → audio.wav + meta.json
 - [ ] T7: Phone-line augmentation
 - [ ] T8: Word-level forced alignment
-- [ ] T9: Public real-speech converter + dataset check (role-play converter later)
+- [ ] T9: Public real-speech converter + dataset check
 - [ ] T10: Bulk run on Kaggle (1000 calls) + native-speaker review
+- [ ] T23: Role-play recordings (you, by 2026-11-01: 20 test calls + extras for training) + `roleplay.py` converter
 
 **Checkpoint B:** `check` passes on synthetic and real data; test splits are speaker-disjoint; ≥ 16/20 synthetic calls rated acceptable.
 
@@ -85,7 +87,7 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 ## People tracks
 | Who | What | Needed by |
 |---|---|---|
-| Teammate (role-play) | **Optional, later:** role-play calls whenever recording becomes possible; they plug into the existing pipeline | before T18 if possible |
+| You + teammates (role-play) | record ≥ 20 role-play calls with transcripts and `labels.csv` (T23 format) | 2026-11-01 |
 | Native speaker | rate 10 scripts + 2 calls (T3), 20 calls (T10) | T3, T10 |
 | Teammate (frontend) | build the UI against `--stub`, then the Kaggle URL | after Checkpoint 3a |
 
@@ -107,9 +109,9 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 ## Calendar (2 months; start 2026-10-27)
 | Week | Dates | Tasks | Gate |
 |---|---|---|---|
-| 1 | Oct 27 – Nov 2 | T1, T2, T3, T4 | Checkpoint A |
+| 1 | Oct 27 – Nov 2 | T1, T2, T3, T4 · T23 recordings (Nov 1) | Checkpoint A |
 | 2 | Nov 3 – Nov 9 | T5, T6, T7, T8 · T13, T14 | |
-| 3 | Nov 10 – Nov 16 | T9, T10 · T15, T16 | Checkpoint B, Checkpoint 3a (frontend handoff) |
+| 3 | Nov 10 – Nov 16 | T9, T10, T23 converter · T15, T16 | Checkpoint B, Checkpoint 3a (frontend handoff) |
 | 4 | Nov 17 – Nov 23 | T11, T12, T19 | |
 | 5 | Nov 24 – Nov 30 | T17 (stage 1) | |
 | 6 | Dec 1 – Dec 7 | T18 (stage 2) | |
@@ -118,4 +120,4 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 | — | Dec 22 – Dec 26 | buffer | |
 
 ## Open Questions
-None blocking. (Role-play: later, optional. Deadline: 2 months. WER: best effort.)
+None blocking. (Role-play: recorded by 2026-11-01, T23. Deadline: 2 months. WER: best effort.)

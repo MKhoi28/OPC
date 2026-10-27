@@ -39,7 +39,7 @@ data/<split>/manifest.csv             call_id,label,pattern,duration_s,voice_pai
   ]
 }
 ```
-Role-played calls carry the same fields. Hook labels per phrase are added by the recorder in the transcript file (`[hook] text` per line), and timings come from forced alignment.
+Role-played calls carry the same fields. Speaker and hook per phrase are added by the recorder in the transcript file, one phrase per line: `caller: [urgency] text` or `callee: text` (no bracket = `none`). Timings come from forced alignment. Full recording format: tasks/todo.md T23.
 
 **Hook taxonomy:** `none`, `authority_impersonation`, `urgency`, `fear_of_loss`, `credential_request` (OTP, password, ID photo), `money_transfer`, `secrecy` ("don't tell anyone"), `reward_lure` (prize, refund).
 
@@ -109,7 +109,7 @@ def validate_script(s: Script) -> list[str]:
 ## Decisions (answered 2026-10-26)
 1. If the script LLM refuses, change the prompt framing ("anti-fraud training data"), then switch provider.
 2. 1000 synthetic calls.
-3. A teammate records the role-play **later**. For now, real speech comes from public datasets. Real speech (public + role-play) makes up at most 40% of training windows, applied as a sampling weight.
+3. The team records the role-play **by 2026-11-01** (T23, SPEC.md decision 17). Until then, real speech comes from public datasets. Real speech (public + role-play) makes up at most 40% of training windows, applied as a sampling weight.
 4. Voice-cloning references come from many Common Voice vi speakers (CC0), so synthetic calls cover hundreds of voices.
 
 ## Open Questions

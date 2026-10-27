@@ -8,6 +8,7 @@ __pycache__/
 # data, audio and weights never go in git (SPEC.md boundaries)
 data/
 runs/
+samples/
 *.m4a
 *.wav
 *.mp3
