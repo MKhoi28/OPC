@@ -1,11 +1,13 @@
 import csv
 import json
 import random
+import shutil
 
 import numpy as np
 import pytest
 import soundfile as sf
 
+from data_gen.augment import CODECS
 from data_gen.render import SR, TURN_GAP, assign, render_all, render_call, trim
 
 TTS_SR = 48_000  # VieNeu's rate: resampling is part of what's tested
@@ -89,6 +91,7 @@ def test_too_few_voices_fails_before_rendering(tmp_path):
     assert calls == []
 
 
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 def test_render_all_writes_the_dataset_and_resumes(tmp_path):
     scripts = tmp_path / "scripts"
     scripts.mkdir()
@@ -113,6 +116,7 @@ def test_render_all_writes_the_dataset_and_resumes(tmp_path):
     meta = json.loads((d / "syn-000001" / "meta.json").read_text(encoding="utf-8"))
     assert (meta["label"], meta["source"], meta["split"]) == ("normal", "synthetic", "train")
     assert meta["gen"] == {"model": "fake", "prompt_version": "test", "tts": "vieneu-tts-v3-turbo"}
+    assert meta["augment"]["codec"] in CODECS
     assert set(meta["voices"].values()) <= set(voices) and len(set(meta["voices"].values())) == 2
     info = sf.info(str(d / "syn-000001" / "audio.wav"))
     assert (info.samplerate, info.channels, info.subtype) == (SR, 1, "PCM_16")
@@ -126,8 +130,6 @@ def test_render_all_writes_the_dataset_and_resumes(tmp_path):
     assert rows[1]["voice_pair"] == f"{meta['voices']['caller']}+{meta['voices']['callee']}"
 
     calls.clear()
-    assert render_all(scripts, tmp_path / "out", say, TTS_SR, voices) == (
-        0,
-        1,
-    )  # only the failed one
+    again = render_all(scripts, tmp_path / "out", say, TTS_SR, voices)
+    assert again == (0, 1)  # only the failed one
     assert len(calls) == 3  # it got as far as "boom" again; done calls weren't re-rendered

@@ -1,10 +1,12 @@
-"""Render scripts to audio, phrase by phrase, with natural pauses (SPEC-data-gen "Dataset format").
+"""Render scripts to audio, phrase by phrase, with natural pauses, then make it sound like a phone
+line (augment.py). Output: SPEC-data-gen "Dataset format".
 
 python -m data_gen.render --scripts data/scripts --voices data/voices --out data/synthetic
 
 Runs on a Kaggle GPU (VieNeu-TTS): pip install "vieneu[cuda]", then uninstall torchvision (see
-notebooks/tts_trial.py). Resumable: calls with a meta.json are skipped. <voices> holds one
-reference clip per speaker (<voice_id>.wav, 3–8 s); every 10th voice is test-only.
+notebooks/tts_trial.py); ffmpeg needs the AMR-NB and Opus encoders. Resumable: calls with a
+meta.json are skipped. <voices> holds one reference clip per speaker (<voice_id>.wav, 3–8 s);
+every 10th voice is test-only.
 """
 
 from __future__ import annotations
@@ -20,6 +22,8 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
+
+from data_gen.augment import augment, check_codecs
 
 SR = 16_000
 TTS = "vieneu-tts-v3-turbo"
@@ -84,6 +88,7 @@ def render_all(
     """Render every script not done yet; return (rendered, failed)."""
     todo = sorted(scripts.glob("syn-*.json"))[:limit]
     plans = {f.stem: assign(f.stem, voice_ids) for f in todo}  # fail before any GPU work
+    check_codecs()
     rendered = failed = 0
     for f in todo:
         split, caller, callee = plans[f.stem]
@@ -93,7 +98,9 @@ def render_all(
         script = json.loads(f.read_text(encoding="utf-8"))
         voices = {"caller": caller, "callee": callee}
         try:
-            audio, phrases = render_call(script, say, sr, voices, random.Random(f.stem))
+            rng = random.Random(f.stem)
+            audio, phrases = render_call(script, say, sr, voices, rng)
+            audio, aug = augment(audio, rng)
         except Exception as e:  # one bad call must not end a multi-hour Kaggle run
             failed += 1
             print(f"{f.stem}: FAILED {type(e).__name__}: {e}", flush=True)
@@ -108,6 +115,7 @@ def render_all(
             "split": split,
             "voices": voices,
             "gen": {**script["gen"], "tts": TTS},
+            "augment": aug,
             "phrases": phrases,
         }
         tmp = d / "meta.json.tmp"  # meta.json marks the call done, so write it whole or not at all

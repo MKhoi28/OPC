@@ -52,7 +52,7 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 ### Phase 1: Data (data-gen) — in parallel with Phase 3a
 - [x] T5: Script generation + validation
 - [x] T6: Phrase-by-phrase TTS rendering → audio.wav + meta.json
-- [ ] T7: Phone-line augmentation
+- [x] T7: Phone-line augmentation
 - [ ] T8: Word-level forced alignment
 - [ ] T9: Public real-speech converter + dataset check
 - [ ] T10: Bulk run on Kaggle (1000 calls) + native-speaker review

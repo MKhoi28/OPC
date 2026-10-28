@@ -35,6 +35,7 @@ Synthetic test calls (1 scam + 1 normal in every 20 call ids, ~100 of 1000) use 
   "split": "train",                      // train | test
   "voices": {"caller": "cv-0042", "callee": "cv-0107"},
   "gen": {"model": "gemini-3.5-flash-lite", "prompt_version": "v3", "tts": "vieneu-tts-v3-turbo"},
+  "augment": {"snr_db": 14.2, "noise_beta": 1.1, "codec": "amr_nb", "bitrate": "7.95k", "gain_db": -4.5},
   "phrases": [
     {"start_s": 0.00, "end_s": 2.31, "speaker": "caller",
      "text": "Alo, tôi là cán bộ công an quận Hai.",
@@ -43,7 +44,7 @@ Synthetic test calls (1 scam + 1 normal in every 20 call ids, ~100 of 1000) use 
   ]
 }
 ```
-`words` are added by forced alignment (T8); `render` writes phrases without them. Role-played calls carry the same fields (`voices` = speaker nicknames). Speaker and hook per phrase are added by the recorder in the transcript file, one phrase per line: `caller: [urgency] text` or `callee: text` (no bracket = `none`). Timings come from forced alignment. Full recording format: tasks/todo.md T23.
+`augment` (synthetic only) records the phone-line simulation baked into `audio.wav`: colored noise (`noise_beta` 0 white … 2 brown) at `snr_db`, then AMR-NB (300–3400 Hz, 8 kHz) or Opus, then `gain_db`. `words` are added by forced alignment (T8); `render` writes phrases without them. Role-played calls carry the same fields (`voices` = speaker nicknames). Speaker and hook per phrase are added by the recorder in the transcript file, one phrase per line: `caller: [urgency] text` or `callee: text` (no bracket = `none`). Timings come from forced alignment. Full recording format: tasks/todo.md T23.
 
 **Hook taxonomy:** `none`, `authority_impersonation`, `urgency`, `fear_of_loss`, `credential_request` (OTP, password, ID photo), `money_transfer`, `secrecy` ("don't tell anyone"), `reward_lure` (prize, refund).
 

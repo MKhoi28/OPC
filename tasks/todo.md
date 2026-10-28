@@ -96,8 +96,10 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T7: Phone-line augmentation
 **Description:** Add to rendering: 8 kHz band-limit (300–3400 Hz), codec simulation via ffmpeg (AMR/Opus round-trip), background noise at random SNR 5–25 dB, random gain. Parameters recorded in `meta.json`.
 **Acceptance criteria:**
-- [ ] Length and sample rate unchanged; timings still valid
-- [ ] Augmentation parameters seeded and recorded
+- [x] Length and sample rate unchanged; timings still valid
+- [x] Augmentation parameters seeded and recorded
+
+**Result (2026-10-27):** `data_gen/augment.py`, called by `render_all` for every call: colored noise (white to brown) at 5–25 dB SNR, then either the 300–3400 Hz band + AMR-NB at 4.75–12.2 kbps (network calls) or Opus at 12–24 kbps (app calls), then −12…0 dB gain. Parameters come from the call's seeded rng and go into `meta.json` as `augment`. The codec output is cut back to the input length; AMR shifts audio by ~5 ms. `render_all` checks ffmpeg's AMR-NB and Opus encoders before any TTS work. The augmented audio is the only copy, so T8 must align the clean audio inside `render_all`, before `augment()`. **Listening (2026-10-28):** 3 samples (AMR 20.7 dB, AMR 6.8 dB, Opus 20.2 dB) made from validated Common Voice clips were all clear.
 **Verification:** `pytest -q tests/data_gen/test_augment.py`; listen to 3 samples
 **Dependencies:** T6
 **Files:** `data_gen/render.py` (or `data_gen/augment.py`), `tests/data_gen/test_augment.py`
@@ -125,7 +127,7 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Size:** M
 
 ### T10: Bulk generation on Kaggle
-**Description:** Generate 1000 scripts, render and align them on Kaggle (resumable), save as a Kaggle Dataset. Download Common Voice vi reference clips for voice cloning. A native speaker reviews 20 random synthetic calls.
+**Description:** Generate 1000 scripts, render and align them on Kaggle (resumable), save as a Kaggle Dataset. Download Common Voice vi reference clips for voice cloning, from `validated.tsv` only with 0 down-votes (invalidated clips are often unintelligible: the first local T7 listening test used them by mistake). A native speaker reviews 20 random synthetic calls.
 **Acceptance criteria:**
 - [ ] 1000 synthetic calls + public real data pass `check`
 - [ ] ≥ 16/20 synthetic calls rated acceptable
