@@ -16,8 +16,10 @@ LIMIT=${1:-}
 pip install -q "vieneu[cuda]"
 pip uninstall -y -q torchvision  # T3: Kaggle's torchvision no longer matches vieneu's torch
 if ! ffmpeg -hide_banner -encoders 2>/dev/null | grep libopencore_amrnb >/dev/null; then
-  apt-get -qq update && apt-get -qq install -y ffmpeg >/dev/null  # Ubuntu's build has AMR-NB
-  export PATH=/usr/bin:$PATH
+  # Kaggle's and Ubuntu's ffmpeg lack AMR-NB; BtbN's static Linux build has it (and Opus)
+  curl -fsSL https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz \
+    | tar -xJ -C /tmp
+  export PATH=/tmp/ffmpeg-master-latest-linux64-gpl/bin:$PATH
 fi
 mkdir -p "$OUT"
 if [ -n "${PREV:-}" ]; then cp -rn "$PREV"/. "$OUT"/; fi

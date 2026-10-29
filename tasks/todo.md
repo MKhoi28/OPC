@@ -138,6 +138,7 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Verification:** `python -m data_gen.check data/synthetic`; `python -m data_gen.check data/real`; review notes
 
 **Progress (2026-10-30):** 1000 scripts done (500 scam / 500 normal, all 13 patterns, 20–51 phrases). Voice pool: `notebooks/pick_voices.py` takes each Common Voice speaker's best-voted validated clip (≥ 2 up-votes, 0 down-votes, 4–8 s): 174 voices (≈ 17 test-only), 45 male / 14 female / 115 unlabelled; median speech-to-background 49 dB; 3 clips clip (cv-353f059e, cv-877cec4e, cv-f5ea0cd5) and 1 is noisy (cv-509ae95a): listen to these first. T3's caller/callee moved to `data/voices/t3/`. Kaggle: `notebooks/bundle.py` zips code (HEAD) + scripts + voices (42 MB); `notebooks/datagen.sh` installs VieNeu, gets an ffmpeg with AMR-NB if Kaggle's lacks it, renders (`2` = test run with Audacity word labels), runs `check`. Each progress line now shows render time, so the test run gives the real speed. Open: gender of address words ("anh"/"chị") vs voice gender, decided after the test run and review.
+**Test run (2026-10-30, Kaggle T4):** 2 calls, 0 failed; 84 s of audio in 21 s once warm (≈ 4× real time), so the ~25 h of audio takes ≈ 6–7 h (Kaggle's 12 h session limit leaves room; resume with `PREV=`). Kaggle's and Ubuntu's ffmpeg lack AMR-NB, so `datagen.sh` fetches BtbN's static build.
 **Dependencies:** T5–T9
 **Files:** `notebooks/pick_voices.py`, `notebooks/bundle.py`, `notebooks/datagen.sh`
 **Size:** S (code), long-running
