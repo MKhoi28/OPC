@@ -150,7 +150,7 @@ def write_manifest(d: Path) -> None:
             m = json.loads(meta_path.read_text(encoding="utf-8"))
             info = sf.info(str(meta_path.parent / "audio.wav"))
             dur = f"{info.frames / info.samplerate:.2f}"
-            pair = f"{m['voices']['caller']}+{m['voices']['callee']}"
+            pair = "+".join(m["voices"].values())  # synthetic: caller+callee
             w.writerow([m["call_id"], m["label"], m["pattern"], dur, pair, m["source"]])
 
 

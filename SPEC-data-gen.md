@@ -15,13 +15,13 @@ This module also converts **public real-speech datasets** (see SPEC.md) into the
 - Each script passes validation: 20–80 phrases, each phrase ≤ 12 words (≈ 2–3 s spoken), at least 2 hook phrases in every scam script, zero non-`none` hooks in normal scripts (except allowed hard-negative wording), and no real-looking ID, card, or account numbers. A regex flags any 9–16-digit run, and those must be replaced with obviously fake ones like `0123 xxx xxx`.
 - `python -m data_gen.render` turns each script into `audio.wav` + `meta.json` (format below). Every phrase has start and end times, every word has a timing, and at least 2 distinct voice pairs are used per 100 calls.
 - `python -m data_gen.roleplay` converts `samples/*.m4a` + `samples/*.txt` (a **verbatim** transcript of what was actually said, corrected by listening, not the original script) + `samples/labels.csv` into the same format under `data/roleplay/`, including phrase and word timings from forced alignment. `labels.csv` has a `split` column (`train` or `test`) and a `speakers` column, so test speakers never appear in training calls.
-- `python -m data_gen.public --source vietmed --out data/real` converts VietMed (whole recordings stitched from utterances) into the dataset format (`source: "public:vietmed"`, `label: null`, words aligned); it's used for transcript loss only. The `Tel` test recordings are the fixed WER test split.
+- `python -m data_gen.public <parquet>… --split train|test [--condition Tel] --out data/real` converts VietMed (each recording = one call, its utterances back to back in time order as in T2) into the dataset format (`source: "public:vietmed"`, `label`/`pattern`/`hook` null, `speaker` = VietMed speaker name, words aligned); it's used for transcript loss only. VietMed train + dev go to `train/`; the `Tel` test recordings go to `test/`, the fixed WER test split.
 - The script LLM prompt includes ~20 random examples from vietkemmai's `scamtext_dataset.txt` (scam and normal), so scripts copy real chat-style wording (abbreviations like "tk nh", "ck", "đt").
 - `python -m data_gen.check data/synthetic` reports counts by label, pattern, voice, and duration, and fails on any malformed call.
 
 ## Dataset format (contract with `model`)
 ```
-data/<set>/<split>/<call_id>/audio.wav   16 kHz, mono, PCM16; <set> = synthetic | roleplay, <split> = train | test
+data/<set>/<split>/<call_id>/audio.wav   16 kHz, mono, PCM16; <set> = synthetic | real | roleplay, <split> = train | test
 data/<set>/<split>/<call_id>/meta.json
 data/<set>/<split>/manifest.csv          call_id,label,pattern,duration_s,voice_pair,source
 ```
@@ -64,8 +64,10 @@ pip install -e .[data,dev]
 python -m data_gen.scripts --n 10 --out data/scripts_trial      # LLM trial; a native speaker rates these
 python -m data_gen.scripts --n 1000 --out data/scripts
 python -m data_gen.render  --scripts data/scripts --out data/synthetic --voices data/voices
+python -m data_gen.public data/raw/vietmed/train.parquet data/raw/vietmed/dev.parquet --split train --out data/real
+python -m data_gen.public data/raw/vietmed/test.parquet --split test --condition Tel --out data/real
 python -m data_gen.roleplay --src samples --out data/roleplay
-python -m data_gen.check   data/synthetic
+python -m data_gen.check   data/synthetic        # and data/real, data/roleplay
 pytest -q tests/data_gen
 ```
 
