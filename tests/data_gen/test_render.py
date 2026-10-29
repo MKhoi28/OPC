@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
+from data_gen.align import words
 from data_gen.augment import CODECS
 from data_gen.render import SR, TURN_GAP, assign, render_all, render_call, trim
 
@@ -41,6 +42,11 @@ def script(call_id="syn-000000", label="scam") -> dict:
 
 
 VOICES = {"caller": "va", "callee": "vbb"}
+
+
+def flat_emit(audio):
+    """An aligner that hears nothing in particular (5 ms frames, so the fast fake voice fits)."""
+    return np.zeros((len(audio) // 80, 31))
 
 
 def test_phrase_times_match_the_audio_exactly():
@@ -87,7 +93,7 @@ def test_too_few_voices_fails_before_rendering(tmp_path):
         (tmp_path / "s" / f"syn-{i:06d}.json").write_text(json.dumps(script()), encoding="utf-8")
     calls = []
     with pytest.raises(ValueError, match="test voices"):
-        render_all(tmp_path / "s", tmp_path / "o", lambda *a: calls.append(a), TTS_SR, ["a", "b"])
+        render_all(tmp_path / "s", tmp_path / "o", calls.append, TTS_SR, ["a", "b"], flat_emit)
     assert calls == []
 
 
@@ -110,13 +116,17 @@ def test_render_all_writes_the_dataset_and_resumes(tmp_path):
     bad = script("syn-000003")
     bad["phrases"][2]["text"] = "boom"
     (scripts / "syn-000003.json").write_text(json.dumps(bad), encoding="utf-8")
-    assert render_all(scripts, tmp_path / "out", say, TTS_SR, voices) == (3, 1)
+    assert render_all(scripts, tmp_path / "out", say, TTS_SR, voices, flat_emit) == (3, 1)
 
     d = tmp_path / "out" / "train"
     meta = json.loads((d / "syn-000001" / "meta.json").read_text(encoding="utf-8"))
     assert (meta["label"], meta["source"], meta["split"]) == ("normal", "synthetic", "train")
     assert meta["gen"] == {"model": "fake", "prompt_version": "test", "tts": "vieneu-tts-v3-turbo"}
     assert meta["augment"]["codec"] in CODECS
+    for p in meta["phrases"]:  # every word timed, in order, inside its phrase
+        assert [w["w"] for w in p["words"]] == words(p["text"])
+        times = [t for w in p["words"] for t in (w["start_s"], w["end_s"])]
+        assert p["start_s"] <= times[0] and times == sorted(times) and times[-1] <= p["end_s"]
     assert set(meta["voices"].values()) <= set(voices) and len(set(meta["voices"].values())) == 2
     info = sf.info(str(d / "syn-000001" / "audio.wav"))
     assert (info.samplerate, info.channels, info.subtype) == (SR, 1, "PCM_16")
@@ -130,6 +140,6 @@ def test_render_all_writes_the_dataset_and_resumes(tmp_path):
     assert rows[1]["voice_pair"] == f"{meta['voices']['caller']}+{meta['voices']['callee']}"
 
     calls.clear()
-    again = render_all(scripts, tmp_path / "out", say, TTS_SR, voices)
+    again = render_all(scripts, tmp_path / "out", say, TTS_SR, voices, flat_emit)
     assert again == (0, 1)  # only the failed one
     assert len(calls) == 3  # it got as far as "boom" again; done calls weren't re-rendered

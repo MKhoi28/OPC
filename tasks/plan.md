@@ -53,7 +53,7 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 - [x] T5: Script generation + validation
 - [x] T6: Phrase-by-phrase TTS rendering → audio.wav + meta.json
 - [x] T7: Phone-line augmentation
-- [ ] T8: Word-level forced alignment
+- [ ] T8: Word-level forced alignment (code done; real-model run and ear check in the T10 test run)
 - [ ] T9: Public real-speech converter + dataset check
 - [ ] T10: Bulk run on Kaggle (1000 calls) + native-speaker review
 - [ ] T23: Role-play recordings (you, by 2026-11-01: 20 test calls + extras for training) + `roleplay.py` converter

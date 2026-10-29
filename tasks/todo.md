@@ -108,9 +108,11 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T8: Word-level forced alignment
 **Description:** Add word timings inside each phrase using CTC forced alignment (torchaudio MMS_FA; fall back to PhoWhisper word timestamps). Used for synthetic and real-speech data.
 **Acceptance criteria:**
-- [ ] Every word gets start/end times inside its phrase bounds
+- [x] Every word gets start/end times inside its phrase bounds
 - [ ] 10 calls checked by ear: timings within ±0.3 s
 **Verification:** `pytest -q tests/data_gen/test_align.py` (synthetic tone fixture); manual check on 10 calls
+
+**Result (2026-10-29):** `data_gen/align.py`. torchaudio removed `forced_align` in 2.9 (Kaggle's likely version), so the MMS_FA weights load from the HF copy `MahmoudAshraf/mms-300m-1130-forced-aligner` (pinned revision, ~1.2 GB, CC-BY-NC 4.0) through `transformers`, and the Viterbi path is numpy (tested against brute force over all CTC paths, including repeated letters). Each phrase is aligned on its own slice of the clean audio inside `render_all`, before `augment()`. Text is romanized (tone marks dropped, đ → d); digits have no letters, so such words share the gap between their neighbours. A call whose phrase is too short for its letters fails and is logged. **Real model, locally (2026-10-29):** `mms()` loads (28 s) and aligns 18.5 s of validated Common Voice speech (4 sentences, 2 speakers) in 0.95 s; each sentence's first word starts within 0.04 s of the audio onset. The ±0.3 s ear check on 10 synthetic calls happens in the T10 Kaggle test run.
 **Dependencies:** T6
 **Files:** `data_gen/align.py`, `data_gen/render.py`, `tests/data_gen/test_align.py`
 **Size:** S
@@ -310,7 +312,7 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Size:** S
 
 ### T22: Commercial-readiness license plan
-**Description:** For the B2B pitch: list every model, dataset and API the product uses with its license, whether it allows commercial use by a telecom operator, and the replacement for each one that doesn't. Known so far: PhoWhisper (Apache 2.0 / BSD-3), VieNeu-TTS (Apache 2.0), VietMed (MIT), Common Voice (CC0) are fine; vietkemmai `scamtext_dataset.txt` (style examples in the script prompt) and Bud500 (if used) are non-commercial; G-OmniVoice was dropped (Higgs license, > 100k users needs a separate deal); the Gemini free tier may use prompts to improve Google's products, so no client data goes into it.
+**Description:** For the B2B pitch: list every model, dataset and API the product uses with its license, whether it allows commercial use by a telecom operator, and the replacement for each one that doesn't. Known so far: PhoWhisper (Apache 2.0 / BSD-3), VieNeu-TTS (Apache 2.0), VietMed (MIT), Common Voice (CC0) are fine; vietkemmai `scamtext_dataset.txt` (style examples in the script prompt) and Bud500 (if used) and the MMS forced-aligner weights (T8, CC-BY-NC 4.0; used only to time training data) are non-commercial; G-OmniVoice was dropped (Higgs license, > 100k users needs a separate deal); the Gemini free tier may use prompts to improve Google's products, so no client data goes into it.
 **Acceptance criteria:**
 - [ ] Table in SPEC.md ("Commercial readiness"): component, license, commercial OK?, replacement
 - [ ] Each non-commercial component has a named replacement or removal plan

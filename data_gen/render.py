@@ -1,5 +1,6 @@
-"""Render scripts to audio, phrase by phrase, with natural pauses, then make it sound like a phone
-line (augment.py). Output: SPEC-data-gen "Dataset format".
+"""Render scripts to audio, phrase by phrase, with natural pauses; time each word on the clean
+audio (align.py), then make it sound like a phone line (augment.py). Output: SPEC-data-gen
+"Dataset format".
 
 python -m data_gen.render --scripts data/scripts --voices data/voices --out data/synthetic
 
@@ -23,6 +24,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
+from data_gen.align import Emit, add_words, mms
 from data_gen.augment import augment, check_codecs
 
 SR = 16_000
@@ -83,7 +85,13 @@ def render_call(
 
 
 def render_all(
-    scripts: Path, out: Path, say: Say, sr: int, voice_ids: list[str], limit: int | None = None
+    scripts: Path,
+    out: Path,
+    say: Say,
+    sr: int,
+    voice_ids: list[str],
+    emit: Emit,
+    limit: int | None = None,
 ) -> tuple[int, int]:
     """Render every script not done yet; return (rendered, failed)."""
     todo = sorted(scripts.glob("syn-*.json"))[:limit]
@@ -100,6 +108,7 @@ def render_all(
         try:
             rng = random.Random(f.stem)
             audio, phrases = render_call(script, say, sr, voices, rng)
+            add_words(audio, phrases, emit)
             audio, aug = augment(audio, rng)
         except Exception as e:  # one bad call must not end a multi-hour Kaggle run
             failed += 1
@@ -177,7 +186,8 @@ def main() -> None:
 
     voice_ids = sorted(p.stem for p in args.voices.glob("*.wav"))
     say, sr = vieneu(args.voices)
-    rendered, failed = render_all(args.scripts, args.out, say, sr, voice_ids, args.limit)
+    emit = mms()
+    rendered, failed = render_all(args.scripts, args.out, say, sr, voice_ids, emit, args.limit)
     print(f"rendered: {rendered}, failed: {failed}")
 
 

@@ -44,7 +44,7 @@ Synthetic test calls (1 scam + 1 normal in every 20 call ids, ~100 of 1000) use 
   ]
 }
 ```
-`augment` (synthetic only) records the phone-line simulation baked into `audio.wav`: colored noise (`noise_beta` 0 white … 2 brown) at `snr_db`, then AMR-NB (300–3400 Hz, 8 kHz) or Opus, then `gain_db`. `words` are added by forced alignment (T8); `render` writes phrases without them. Role-played calls carry the same fields (`voices` = speaker nicknames). Speaker and hook per phrase are added by the recorder in the transcript file, one phrase per line: `caller: [urgency] text` or `callee: text` (no bracket = `none`). Timings come from forced alignment. Full recording format: tasks/todo.md T23.
+`augment` (synthetic only) records the phone-line simulation baked into `audio.wav`: colored noise (`noise_beta` 0 white … 2 brown) at `snr_db`, then AMR-NB (300–3400 Hz, 8 kHz) or Opus, then `gain_db`. `render` adds `words` by forced alignment on the clean audio, phrase by phrase, before augmentation. `w` is the word without outer punctuation; words with no letters (digits) share the gap between their neighbours evenly. Role-played calls carry the same fields (`voices` = speaker nicknames). Speaker and hook per phrase are added by the recorder in the transcript file, one phrase per line: `caller: [urgency] text` or `callee: text` (no bracket = `none`). Timings come from forced alignment. Full recording format: tasks/todo.md T23.
 
 **Hook taxonomy:** `none`, `authority_impersonation`, `urgency`, `fear_of_loss`, `credential_request` (OTP, password, ID photo), `money_transfer`, `secrecy` ("don't tell anyone"), `reward_lure` (prize, refund).
 
@@ -54,7 +54,7 @@ Synthetic test calls (1 scam + 1 normal in every 20 call ids, ~100 of 1000) use 
 ## Tech Stack
 - Python 3.11, `google-genai` (script LLM; provider swappable via the `SCRIPT_LLM` env var, default Gemini Flash-class)
 - VieNeu-TTS v3 Turbo (`pip install "vieneu[cuda]"`, Vietnamese TTS with voice cloning, Apache 2.0), on Kaggle GPU. G-OmniVoice was dropped at Checkpoint A: its tokenizer's Higgs Audio 2 license restricts training on its output.
-- `torchaudio` CTC forced alignment (MMS_FA) for word timings. If that's unavailable, use timestamps from PhoWhisper.
+- CTC forced alignment for word timings: the MMS_FA model (`MahmoudAshraf/mms-300m-1130-forced-aligner`, revision pinned, CC-BY-NC 4.0) loaded via `transformers`, with the best path computed in numpy, because torchaudio removed `forced_align` in 2.9. Vietnamese is romanized for it (tone marks dropped, đ → d).
 - `numpy`, `soundfile`, `scipy.signal` for augmentation; `ffmpeg` for m4a decoding and codec simulation.
 - Reference voices: team members (with consent) + Common Voice Vietnamese clips (CC0).
 
