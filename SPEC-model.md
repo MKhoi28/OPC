@@ -50,7 +50,8 @@ Training and the demo both run on **Kaggle GPUs** (T4 ×2 or P100, 16 GB). The o
 - `L_risk`: binary cross-entropy on call-memory output per window
 
 **Stage 1 (heads only):** encoder and decoder frozen. Train head 2a, pooling, GRU, and risk layer.
-**Stage 2 (joint):** LoRA (r = 16) on decoder attention and the top encoder layers, plus all heads.
+**Stage 2 (joint):** LoRA (r = 16) on decoder attention and the top encoder layers, plus all heads. **Not in the Nov 21 demo (decision 19).**
+**Demo (decision 19): stage 1 only.** Since nothing in the backbone trains, its outputs per window (the window's real encoder frames + teacher-forced decoder states, fp16) are computed once on Kaggle and cached, with one random offset per call; the heads then train on the cache for many epochs in minutes. The transcript is zero-shot PhoWhisper-medium (T2: 15.4% WER on 2 s phone windows), and speech without scam labels (VietMed) has no loss to train, so it is used for the WER test only.
 Kaggle sessions cap at 12 h and ~30 GPU-h/week, so `train.py` checkpoints every N steps and can resume.
 
 **Splits:** synthetic 85/15 train/val by call and script. **Interim test set** (until role-play exists): VietMed `Tel` test (WER on real phone audio) + 100 synthetic calls with held-out voices (scam detection). No public real-voice scam audio exists, so real-voice scam accuracy can only be measured once role-play is recorded. Test data is **never used to train or tune**. Role-play test calls replace or extend this once recorded.
@@ -106,8 +107,8 @@ pip install -e .[train,dev]
 python -m scam_model.spike --parquet data/raw/vietmed/test.parquet --condition Tel --minutes 30 --sizes small,medium --out runs/spike   # T2; parquet = VietMed test split from HF
 python -m scam_model.train --stage 1 --data data --out runs/s1
 python -m scam_model.train --stage 2 --data data --init runs/s1 --out runs/s2 [--resume]
-python -m scam_model.evaluate --ckpt runs/s2 --split test --report runs/s2/report.md
-python -m scam_model.bench --ckpt runs/s2 --device cuda      # latency per 2 s window
+python -m scam_model.evaluate --ckpt runs/s1 --split test --report runs/s1/report.md
+python -m scam_model.bench --ckpt runs/s1 --device cuda      # latency per 2 s window
 pytest -q tests/scam_model
 ```
 `notebooks/train.ipynb` (Kaggle) only installs and runs the commands above.

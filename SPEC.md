@@ -7,6 +7,7 @@ One model listens to a call in 2 s windows and, in a **single forward pass**, wr
 | `data-gen` | LLM-written scam/normal call scripts with hook labels → Vietnamese TTS audio (two voices) → phone-line augmentation → dataset with phrase and word timings. Also defines the format for the team's role-played test calls. | — | [SPEC-data-gen.md](SPEC-data-gen.md) |
 | `model` | Two-head model (PhoWhisper encoder + transcript decoder + risk head + call memory), Colab/Kaggle training, evaluation, exported checkpoint with an `analyze()` interface | `data-gen` | [SPEC-model.md](SPEC-model.md) |
 | `live-app` | **Backend service**: WebSocket audio stream → 2 s windows → inference → streamed results (transcript, risk, flags, alert at 75, summary export), hosted on Kaggle behind a tunnel. A teammate builds the frontend against its API contract. | `model` | [SPEC-live-app.md](SPEC-live-app.md) |
+| `msg-check` | Reported images → every QR code decoded (links, VietQR payments) and checked; message screenshots → OCR text → scam risk with reasons. CPU only, served by `live-app` at `POST /check/image` (decision 18) | — | `SPEC-msg-check.md` (written in T24) |
 
 **Build order:** `data-gen` → `model` → `live-app`. `live-app` can start early against a stub `analyze()`.
 
@@ -28,12 +29,14 @@ One model listens to a call in 2 s windows and, in a **single forward pass**, wr
 | 9 | Transcript target: call-level **WER ≤ 10%** on role-play test | 2026-10-26 |
 | 10 | We build the **backend only**; a teammate builds the frontend | 2026-10-26 |
 | 11 | ~~No role-play recordings for now.~~ Superseded by 17. Real human speech comes from public datasets (see below) until then | 2026-10-26 |
-| 12 | Deadline: **2 months → demo ready by 2026-12-21**, buffer to 2026-12-26 | 2026-10-26 |
+| 12 | ~~Deadline: 2 months → demo ready by 2026-12-21, buffer to 2026-12-26.~~ Superseded by 19 | 2026-10-26 |
 | 13 | WER ≤ 10% is a target, not a gate: if unreachable, continue with the best result | 2026-10-26 |
 | 14 | Backbone **PhoWhisper-medium**; encoder input padded to 30 s; previous-transcript prompt; no left context (T2 spike) | 2026-10-26 |
 | 15 | **B2B for telecom operators** (Viettel, VNPT; FirstMeetingDetails.docx). The operator streams call audio from its network, so iOS/Android limits on third-party call audio don't apply. Demo = simulated call streams (file mode); the frontend is an **operator console** for the fraud team | 2026-10-27 |
 | 16 | Optional `caller`/`callee` on each call + `GET /calls` (filter by caller) for per-number review; in memory only, no database | 2026-10-27 |
 | 17 | **Role-play recordings by 2026-11-01** (T23): 20 speaker-disjoint test calls (10 scam, 10 normal) become the real-voice test set; extra calls go to training. Every speaker consents | 2026-10-27 |
+| 18 | Scope widened (teammates): also check **message screenshots (OCR)** and **QR codes** that subscribers report as images. Separate from the call model (CPU, off-the-shelf OCR + a small text classifier + link/QR rules), same server: `POST /check/image` (module `msg-check`, T24, T25) | 2026-10-29 |
+| 19 | **Deadline moved to 2026-11-21** (app finished; buffer Nov 19–21). To fit: stage 2 (LoRA, T18) is cut, so the backbone stays frozen and the transcript is zero-shot PhoWhisper-medium (~15% WER on phone windows, T2); the heads train on backbone outputs cached once (SPEC-model). Detection targets (decision 5) unchanged | 2026-10-29 |
 
 **Open question (team):** the first meeting also lists **network/graph analysis** (e.g. one number making many outbound calls), which no spec covers yet. Options: a simulated demo on fake call records, or pitch-only. In the pitch it is the scale story: cheap graph signals pick the suspicious calls, the audio model confirms them.
 

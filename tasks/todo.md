@@ -120,10 +120,12 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T9: Public real-speech converter + dataset check
 **Description:** `public.py`: convert VietMed into the dataset format (whole recordings stitched from utterances, 16 kHz wav, transcript, aligned words, `label: null`, `source: public:vietmed`); `Tel` test recordings = fixed WER test split. `check.py`: stats by label/pattern/voice/duration/source, integrity checks, test-split speaker-disjointness check. (Role-play converter: T23.)
 **Acceptance criteria:**
-- [ ] Converter handles missing transcripts and bad audio with clear errors (fixture-based tests)
-- [ ] `check` fails if any test speaker appears in a train sample
-- [ ] VietMed converted and passing `check`
+- [x] Converter handles missing transcripts and bad audio with clear errors (fixture-based tests)
+- [x] `check` fails if any test speaker appears in a train sample
+- [x] VietMed converted and passing `check`
 **Verification:** `pytest -q tests/data_gen/test_public.py tests/data_gen/test_check.py`
+
+**Result (2026-10-29):** `public.py` makes one call per VietMed recording (utterances back to back in time order, as in T2, so WER stays comparable; 8 → 16 kHz; words aligned per utterance). An utterance without text, with unreadable audio, or that fails alignment is skipped and reported, not the whole recording. VietMed train + dev → `data/real/train` (15 calls, 9.8 h, 34 speakers); `Tel` test → `data/real/test` (2 calls, 65 min, 5 speakers, none in train or dev). 0 utterances skipped; `check data/real`: 0 problems. Converted locally on the RTX 4060 in 21 min; `data/real` is 1.2 GB. With stage 1 only (decision 19) training doesn't use it, so it never has to reach Kaggle: T19's WER test runs locally. Word spans cover 97–98% of each utterance (median); CTC spans are short (median 120 ms), so windowing should use word midpoints, as SPEC-model already does. `check.py` validates every call against the contract (audio format, folder/split, source/label/pattern, phrase order and bounds, speakers, hooks, words = text, word bounds), the manifest, and train/test speaker overlap.
 **Dependencies:** T8
 **Files:** `data_gen/public.py`, `data_gen/check.py`, two test files
 **Size:** M
@@ -181,7 +183,7 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Size:** M
 
 ### T12: Training windows, targets, sampler
-**Description:** `windows.py`: cut calls into 2 s windows (random offset), targets (words by midpoint, hook per token, risk label schedule from first hook), sampler giving real speech ≤ 40% of windows and the plain-speech share in stage 2.
+**Description:** `windows.py`: cut calls into 2 s windows (random offset), targets (words by midpoint, hook per token, risk label schedule from first hook), sampler giving real speech ≤ 40% of windows and the plain-speech share in stage 2. For the demo (decision 19), real speech means role-play train calls only, and there is no stage 2 share.
 **Acceptance criteria:**
 - [ ] Word-midpoint and hook alignment tested on a hand-made meta.json
 - [ ] Risk label is "normal" before the first hook and "scam" after it
@@ -192,8 +194,9 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Size:** S
 
 ### T17: Stage 1 training (heads only)
-**Description:** `train.py` stage 1 with the backbone frozen; loss weights; logging; checkpoint + resume; Kaggle notebook. Measure steps/s first: with 30 s padded input (T2) each window costs a full encoder pass, so estimate epoch time against the Kaggle quota before the full run on the full dataset.
+**Description:** `train.py` stage 1 with the backbone frozen; loss weights; logging; checkpoint + resume; Kaggle notebook. Decision 19 (deadline Nov 21): the backbone never trains, so its outputs per window (real encoder frames + teacher-forced decoder states, fp16, one random offset per call) are cached once on Kaggle (estimated ~5–7 GPU-h and ~10 GB for 1000 calls; time the first 100 windows before the full run). The heads then train on the cache for many epochs. Only labelled calls (synthetic + role-play train) are cached: VietMed has no loss in stage 1.
 **Acceptance criteria:**
+- [ ] The cache is resumable (like render) and the heads give the same outputs from the cache as from the live backbone on a few windows
 - [ ] Resume after interruption continues from the same step
 - [ ] Validation risk loss decreases; hook F1 on val reported
 **Verification:** `pytest -q tests/scam_model/test_train.py` (tiny model, 2 steps + resume); Kaggle run log
@@ -201,7 +204,7 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Files:** `scam_model/train.py`, `notebooks/train.ipynb`, `tests/scam_model/test_train.py`
 **Size:** M
 
-### T18: Stage 2 training (LoRA joint)
+### T18: Stage 2 training (LoRA joint): cut for the Nov 21 deadline (decision 19), after the demo
 **Description:** Add stage 2: LoRA on decoder attention and top encoder layers, plain-speech mix (Common Voice vi), all three losses. Run it on Kaggle.
 **Acceptance criteria:**
 - [ ] Val WER not worse than the untuned backbone; val risk/hook metrics improve over stage 1
@@ -228,14 +231,14 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 - [ ] ≤ 0.6 s per 2 s window on a Kaggle T4 (p95)
 - [ ] Pitch numbers from the bench: concurrent calls per T4 (unbatched) and GPU cost per call-minute; note batching windows across calls as the scale path
 - [ ] Set live-app's concurrent-call cap from the bench: `analyze()` is serialized across calls (Checkpoint A), so the cap is ⌊2 s / p95⌋; at 0.6 s that's 3, not the 4 in SPEC-live-app. Tell the frontend teammate if it changes.
-**Verification:** `pytest -q tests/scam_model/test_detector.py` (tiny model); `python -m scam_model.bench --ckpt runs/s2 --device cuda`
-**Dependencies:** T18, T19
+**Verification:** `pytest -q tests/scam_model/test_detector.py` (tiny model); `python -m scam_model.bench --ckpt runs/s1 --device cuda`
+**Dependencies:** T17, T19 (T18 cut, decision 19)
 **Files:** `scam_model/detector.py`, `scam_model/bench.py`, `tests/scam_model/test_detector.py`
 **Size:** M
 
 ### ✅ Checkpoint C (human review)
 - [ ] Real-voice test: ≥ 80% scams alerted, ≤ 20% false alarms
-- [ ] Call-level WER reported (≤ 10% target; best result accepted)
+- [ ] Call-level WER reported (zero-shot for the demo, decision 19; ≤ 10% needs stage 2)
 - [ ] Latency within budget
 
 ---
@@ -298,7 +301,49 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 
 ---
 
-## Phase 3b: Deploy
+## Phase 3b: Message and QR check (added 2026-10-29; CPU only, parallel with Phase 2)
+
+A subscriber reports a suspicious message or QR code to the operator as an image (a screenshot or a photo). The backend says what any QR code in it really does, reads the message text, and scores it. This is separate from the call model: off-the-shelf OCR, a small text classifier and link/QR rules, served by the same FastAPI server.
+
+### T24: QR code + link check
+**Description:** New module `msg_check/`. Write `SPEC-msg-check.md` first (input, response, the rules below). `POST /check/image` on the same server takes a raw PNG/JPEG body (≤ 5 MiB; same token and CORS as `/calls`; raw bytes need no multipart dependency) and returns every QR code in the image with what it does and why it's risky:
+- **Decode** every QR code (OpenCV, already installed; try the contrib WeChat detector if plain `QRCodeDetector` misses photos).
+- **VietQR payment codes** (EMVCo format): bank (BIN → name table), account, amount, note. A wrong checksum (CRC) is flagged as hand-edited. The note goes through T25's text check once it exists.
+- **Links** (from QR codes here, from message text in T25): flag APK/EXE downloads, URL shorteners, raw IP hosts, punycode, bank or government names on a domain that isn't the official one (short allowlist), and domains on the ChongLuaDao blocklist (CC0, mirrored by `vn-badsite-filter`; check it's still updated). The server never opens a link: fetching it could reach the internal network or tell the scammer the link was clicked.
+- A blocklisted or APK link, or a broken VietQR checksum, alerts on its own.
+
+**Test images: teammates, due 2026-11-10** (shared with T25), in `samples/messages/` (git-ignored):
+- ≥ 40 message screenshots: 20 scam, 20 normal, from SMS, Zalo and Messenger. Scams: real scam messages the team or family received, or reposts from news and police warnings. Normals include scary-but-real ones (OTP, bank balance, delivery notices). Blur the recipient's name and number.
+- ≥ 10 QR images: link QRs and VietQR payment QRs made with invented account numbers (never a real person's account), some photographed off a screen or paper.
+- `labels.csv`: `id,label,kind,app`, e.g. `m-001,scam,message,zalo` or `q-001,scam,qr,`. For 15 of the screenshots, `<id>.txt` with the exact message text (for the T25 OCR spike).
+
+**Acceptance criteria:**
+- [ ] Every QR code in the team's test images is decoded, photos included
+- [ ] VietQR parsing and checksum tested on generated codes with invented accounts; each link rule has a passing and a failing test
+- [ ] Bad token, a non-image body and an oversized body are rejected cleanly; `/docs` shows the endpoint
+**Verification:** `pytest -q tests/msg_check`; manual: `curl --data-binary @q-001.png -H "Content-Type: image/png" "http://localhost:8000/check/image?token=dev"`
+**Dependencies:** T15
+**Files:** `SPEC-msg-check.md`, `msg_check/qr.py`, `msg_check/links.py`, `live_app/server.py`, `tests/msg_check/test_qr.py`, `pyproject.toml` (`[msg]` extra, `msg_check*` package)
+**Size:** M
+
+### T25: Message screenshot OCR + text risk
+**Description:** Extend `POST /check/image`: read the message text from the screenshot, score it, and check its links with T24's rules.
+- **OCR spike first:** EasyOCR vs PaddleOCR (both already in `.venv`), Vietnamese, on CPU (the GPU serves calls), on the 15 screenshots with exact text: character error rate (CER) and seconds per image. Pick the better one.
+- **Text risk:** TF-IDF character n-grams + logistic regression (scikit-learn, already in `.venv`), trained on vietkemmai `scamtext_dataset.txt` (11,430 messages labelled scam/normal; non-commercial, see T22), deduplicated, 20% held out. Character n-grams tolerate OCR's single-letter mistakes. Risk = scam probability × 100, alert at 75 like calls. Reasons = the phrases with the biggest weights, so the operator sees why, as with call flags. If the test targets are missed, fine-tuning PhoBERT comes after the Nov 21 deadline.
+- The response gains `text`, `risk`, `alert`, `reasons`; the overall alert is the text alert or any T24 alert.
+
+**Acceptance criteria:**
+- [ ] OCR spike table (CER, s/image) in `runs/ocr-spike/report.md`; the chosen engine takes ≤ 5 s per screenshot on CPU
+- [ ] Team test screenshots: ≥ 80% of scams alerted, ≤ 20% false alarms (the call targets); held-out vietkemmai accuracy reported
+- [ ] Classifier tested on a tiny fixed training set, the pipeline with a fake OCR; the endpoint returns all fields
+**Verification:** `pytest -q tests/msg_check`; `python -m msg_check.evaluate samples/messages`
+**Dependencies:** T24, team test images
+**Files:** `msg_check/ocr.py`, `msg_check/text.py` (train + score), `msg_check/evaluate.py`, `live_app/server.py`, `tests/msg_check/test_text.py`
+**Size:** M
+
+---
+
+## Phase 3c: Deploy
 
 ### T21: Kaggle serving + end-to-end run
 **Description:** `notebooks/serve.ipynb`: attach the checkpoint dataset, start the server with the real `Detector`, start a `cloudflared` quick tunnel, print the public URL. Run `replay.py` through the tunnel on 2 scam and 2 normal real-voice test samples, and record a backup demo run.
@@ -306,13 +351,14 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 - [ ] Results arrive ≤ 2 s after each window through the tunnel, with no growing lag over 3 min
 - [ ] Replay results match `evaluate.py` for the same calls
 - [ ] The frontend teammate connects to the URL successfully
+- [ ] `POST /check/image` works through the tunnel on 3 test screenshots and 2 QR images
 **Verification:** Manual: replay delay report + teammate confirmation
-**Dependencies:** T16, T20, Checkpoint C
+**Dependencies:** T16, T20, T25, Checkpoint C
 **Files:** `notebooks/serve.ipynb`
 **Size:** S
 
 ### T22: Commercial-readiness license plan
-**Description:** For the B2B pitch: list every model, dataset and API the product uses with its license, whether it allows commercial use by a telecom operator, and the replacement for each one that doesn't. Known so far: PhoWhisper (Apache 2.0 / BSD-3), VieNeu-TTS (Apache 2.0), VietMed (MIT), Common Voice (CC0) are fine; vietkemmai `scamtext_dataset.txt` (style examples in the script prompt) and Bud500 (if used) and the MMS forced-aligner weights (T8, CC-BY-NC 4.0; used only to time training data) are non-commercial; G-OmniVoice was dropped (Higgs license, > 100k users needs a separate deal); the Gemini free tier may use prompts to improve Google's products, so no client data goes into it.
+**Description:** For the B2B pitch: list every model, dataset and API the product uses with its license, whether it allows commercial use by a telecom operator, and the replacement for each one that doesn't. Known so far: PhoWhisper (Apache 2.0 / BSD-3), VieNeu-TTS (Apache 2.0), VietMed (MIT), Common Voice (CC0) are fine; vietkemmai `scamtext_dataset.txt` (style examples in the script prompt) and Bud500 (if used) and the MMS forced-aligner weights (T8, CC-BY-NC 4.0; used only to time training data) are non-commercial; G-OmniVoice was dropped (Higgs license, > 100k users needs a separate deal); the Gemini free tier may use prompts to improve Google's products, so no client data goes into it (so no screenshots either). Message check (T24, T25): ChongLuaDao blocklist (CC0); vietkemmai `scamtext_dataset.txt` now also trains the message classifier (non-commercial); OCR engine, its weights and OpenCV still to check.
 **Acceptance criteria:**
 - [ ] Table in SPEC.md ("Commercial readiness"): component, license, commercial OK?, replacement
 - [ ] Each non-commercial component has a named replacement or removal plan
@@ -322,5 +368,5 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Size:** S
 
 ### ✅ Checkpoint D (complete)
-- [ ] All success criteria in SPEC-data-gen, SPEC-model, and SPEC-live-app met
+- [ ] All success criteria in SPEC-data-gen, SPEC-model, SPEC-live-app, and SPEC-msg-check met
 - [ ] Demo rehearsed end to end with the frontend

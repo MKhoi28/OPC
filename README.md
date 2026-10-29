@@ -4,7 +4,7 @@ A B2B product for Vietnamese telecom operators: the operator streams call audio 
 
 One fine-tuned model (PhoWhisper-medium) writes the transcript and scores the risk in a single pass, so there is no separate speech-to-text step feeding a classifier. It is trained on synthetic calls: LLM-written scam and normal scripts, read aloud by Vietnamese TTS.
 
-**Status:** competition prototype, demo due 2026-12-21. The backend runs today with a stub model; the real model is in progress. Progress: [tasks/plan.md](tasks/plan.md).
+**Status:** competition prototype, app due 2026-11-21. The backend runs today with a stub model; the real model is in progress. Progress: [tasks/plan.md](tasks/plan.md).
 
 ## Quick start: the backend with a stub model
 
