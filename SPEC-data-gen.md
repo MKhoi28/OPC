@@ -63,6 +63,8 @@ Synthetic test calls (1 scam + 1 normal in every 20 call ids, ~100 of 1000) use 
 pip install -e .[data,dev]
 python -m data_gen.scripts --n 10 --out data/scripts_trial      # LLM trial; a native speaker rates these
 python -m data_gen.scripts --n 1000 --out data/scripts
+python notebooks/pick_voices.py <cv-corpus>/vi --out data/voices  # voice pool: 1 clip per speaker
+python notebooks/bundle.py                                        # Kaggle input zip; then notebooks/datagen.sh there
 python -m data_gen.render  --scripts data/scripts --out data/synthetic --voices data/voices
 python -m data_gen.public data/raw/vietmed/train.parquet data/raw/vietmed/dev.parquet --split train --out data/real
 python -m data_gen.public data/raw/vietmed/test.parquet --split test --condition Tel --out data/real

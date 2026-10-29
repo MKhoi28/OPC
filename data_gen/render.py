@@ -16,6 +16,7 @@ import argparse
 import csv
 import json
 import random
+import time
 from collections.abc import Callable
 from math import gcd
 from pathlib import Path
@@ -105,6 +106,7 @@ def render_all(
             continue
         script = json.loads(f.read_text(encoding="utf-8"))
         voices = {"caller": caller, "callee": callee}
+        t0 = time.monotonic()
         try:
             rng = random.Random(f.stem)
             audio, phrases = render_call(script, say, sr, voices, rng)
@@ -132,7 +134,8 @@ def render_all(
         tmp.replace(d / "meta.json")
         rendered += 1
         print(
-            f"{f.stem} {split} {script['label']}/{script['pattern']}: {len(audio) / SR:.0f} s",
+            f"{f.stem} {split} {script['label']}/{script['pattern']}: {len(audio) / SR:.0f} s"
+            f" of audio in {time.monotonic() - t0:.0f} s",
             flush=True,
         )
     for split in ("train", "test"):
