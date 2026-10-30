@@ -10,6 +10,8 @@ import soundfile as sf
 from data_gen.align import words
 from data_gen.augment import CODECS
 from data_gen.render import SR, TURN_GAP, assign, render_all, render_call, trim
+from data_gen.scripts import plan
+from data_gen.taxonomy import NORMAL_PATTERNS, SCAM_PATTERNS
 
 TTS_SR = 48_000  # VieNeu's rate: resampling is part of what's tested
 LEAD = 0.1  # silence the fake TTS puts around each phrase, like a real engine
@@ -87,6 +89,12 @@ def test_voice_pairs_rotate_and_test_voices_are_held_out():
     assert assign("syn-000007", voices) == plans[7]  # same call, same voices on a resumed run
 
 
+def test_test_split_has_every_pattern():
+    voices = [f"cv{i:03d}" for i in range(30)]
+    test = [p for i, (_, p) in enumerate(plan(1000)) if assign(f"syn-{i:06d}", voices)[0] == "test"]
+    assert len(test) == 100 and set(test) == set(SCAM_PATTERNS) | set(NORMAL_PATTERNS)
+
+
 def test_too_few_voices_fails_before_rendering(tmp_path):
     (tmp_path / "s").mkdir()
     for i in (0, 19):  # syn-000019 is a test call
@@ -116,6 +124,8 @@ def test_render_all_writes_the_dataset_and_resumes(tmp_path):
     bad = script("syn-000003")
     bad["phrases"][2]["text"] = "boom"
     (scripts / "syn-000003.json").write_text(json.dumps(bad), encoding="utf-8")
+    stale = tmp_path / "out" / "test" / "syn-000001"  # left by an older split rule
+    stale.mkdir(parents=True)
     assert render_all(scripts, tmp_path / "out", say, TTS_SR, voices, flat_emit) == (3, 1)
 
     d = tmp_path / "out" / "train"
@@ -132,6 +142,7 @@ def test_render_all_writes_the_dataset_and_resumes(tmp_path):
     assert (info.samplerate, info.channels, info.subtype) == (SR, 1, "PCM_16")
     assert info.frames == round(meta["phrases"][-1]["end_s"] * SR)
     assert not (d / "syn-000003" / "meta.json").exists()  # the failed call stays to-do
+    assert not stale.exists()
 
     with open(d / "manifest.csv", encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))

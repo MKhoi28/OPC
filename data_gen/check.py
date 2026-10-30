@@ -73,11 +73,12 @@ def check_call(d: Path, split: str) -> tuple[list[str], dict | None, float]:
 
 def check(root: Path) -> list[str]:
     """Print the dataset's stats; return its problems (empty means usable)."""
-    problems, voices = [], {}
+    problems, voices, names = [], {}, {}
     for split in SPLITS:
         calls = sorted(p for p in (root / split).glob("*") if p.is_dir())
         if not calls:
             continue
+        names[split] = {d.name for d in calls}
         metas, hours = [], 0.0
         for d in calls:
             try:
@@ -102,6 +103,8 @@ def check(root: Path) -> list[str]:
             print(f"  {key}: " + ", ".join(f"{k} {n}" for k, n in sorted(counts.items())))
     if shared := voices.get("train", set()) & voices.get("test", set()):
         problems.append(f"test speakers also in train: {', '.join(sorted(shared))}")
+    if both := names.get("train", set()) & names.get("test", set()):
+        problems.append(f"calls in both train and test: {', '.join(sorted(both))}")
     if not voices:
         problems.append(f"no calls under {root}/train or {root}/test")
     return problems

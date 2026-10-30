@@ -25,7 +25,7 @@ data/<set>/<split>/<call_id>/audio.wav   16 kHz, mono, PCM16; <set> = synthetic 
 data/<set>/<split>/<call_id>/meta.json
 data/<set>/<split>/manifest.csv          call_id,label,pattern,duration_s,voice_pair,source
 ```
-Synthetic test calls (1 scam + 1 normal in every 20 call ids, ~100 of 1000) use only test voices (every 10th reference voice), so they are the interim held-out-voice test set. The 85/15 train/val split is made by `model` inside `train/`.
+Synthetic test calls (1 scam + 1 normal in every 20 call ids, ~100 of 1000, covering every pattern) use only test voices (every 10th reference voice), so they are the interim held-out-voice test set. The 85/15 train/val split is made by `model` inside `train/`.
 ```json
 {
   "call_id": "syn-000123",

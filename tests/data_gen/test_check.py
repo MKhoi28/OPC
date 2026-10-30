@@ -52,6 +52,12 @@ def test_test_speaker_in_train_fails(tmp_path):
     assert check(tmp_path) == ["test speakers also in train: v1"]
 
 
+def test_call_in_both_splits_fails(tmp_path):
+    make_call(tmp_path, "train", "syn-000019")
+    make_call(tmp_path, "test", "syn-000019", voices=("v3", "v4"))
+    assert check(tmp_path) == ["calls in both train and test: syn-000019"]
+
+
 @pytest.mark.parametrize(
     "mutate, problem",
     [

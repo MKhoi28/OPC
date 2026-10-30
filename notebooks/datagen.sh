@@ -22,7 +22,7 @@ if ! ffmpeg -hide_banner -encoders 2>/dev/null | grep libopencore_amrnb >/dev/nu
   export PATH=/tmp/ffmpeg-master-latest-linux64-gpl/bin:$PATH
 fi
 mkdir -p "$OUT"
-if [ -n "${PREV:-}" ]; then cp -rn "$PREV"/. "$OUT"/; fi
+if [ -n "${PREV:-}" ]; then cp -rn "$PREV"/. "$OUT"/ && chmod -R u+w "$OUT"; fi  # render may delete
 
 cd "$ROOT/code"  # python -m finds data_gen here, nothing to install
 python -m data_gen.render --scripts "$ROOT/scripts" --voices "$ROOT/voices" --out "$OUT" \

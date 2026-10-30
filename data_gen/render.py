@@ -16,6 +16,7 @@ import argparse
 import csv
 import json
 import random
+import shutil
 import time
 from collections.abc import Callable
 from math import gcd
@@ -42,7 +43,11 @@ def assign(call_id: str, voice_ids: list[str]) -> tuple[str, str, str]:
     """(split, caller voice, callee voice). Test calls only use test voices, so the interim test
     set has unseen voices (SPEC-model "Splits")."""
     idx = int(call_id.rsplit("-", 1)[1])
-    split = "test" if idx // 2 % TEST_EVERY == TEST_EVERY - 1 else "train"  # ids alternate labels
+    pair = idx // 2  # ids alternate scam (even) and normal (odd)
+    # normal test calls move 1 pair earlier every other block: the 6 normal patterns cycle with
+    # the pair, and a fixed slot every 10 pairs only ever hit 3 of them
+    slot = TEST_EVERY - 1 - idx % 2 * (pair // TEST_EVERY % 2)
+    split = "test" if pair % TEST_EVERY == slot else "train"
     is_test = [i % TEST_EVERY == TEST_EVERY - 1 for i in range(len(voice_ids))]
     pool = [v for v, t in zip(sorted(voice_ids), is_test, strict=True) if t == (split == "test")]
     if len(pool) < 2:
@@ -102,6 +107,8 @@ def render_all(
     for f in todo:
         split, caller, callee = plans[f.stem]
         d = out / split / f.stem
+        # a copy left in the other split by an older split rule has that split's voices
+        shutil.rmtree(out / ("train" if split == "test" else "test") / f.stem, ignore_errors=True)
         if (d / "meta.json").exists():
             continue
         script = json.loads(f.read_text(encoding="utf-8"))
