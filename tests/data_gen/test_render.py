@@ -9,7 +9,18 @@ import soundfile as sf
 
 from data_gen.align import words
 from data_gen.augment import CODECS
-from data_gen.render import SR, TURN_GAP, assign, render_all, render_call, trim
+from data_gen.render import (
+    MAX_PAUSE_S,
+    SR,
+    TEMPO,
+    TURN_GAP,
+    assign,
+    faster,
+    render_all,
+    render_call,
+    shorten_pauses,
+    trim,
+)
 from data_gen.scripts import plan
 from data_gen.taxonomy import NORMAL_PATTERNS, SCAM_PATTERNS
 
@@ -56,7 +67,8 @@ def test_phrase_times_match_the_audio_exactly():
     assert len(audio) == round(phrases[-1]["end_s"] * SR)  # nothing after the last phrase
     for i, p in enumerate(phrases):
         a, b = round(p["start_s"] * SR), round(p["end_s"] * SR)
-        assert (b - a) / SR == pytest.approx((i + 2) * WORD_S, abs=0.011)  # TTS silence trimmed
+        # TTS silence trimmed, then sped up
+        assert (b - a) / SR == pytest.approx((i + 2) * WORD_S / TEMPO, abs=0.011)
         assert np.abs(audio[a : a + 80]).max() > 0.1 and np.abs(audio[b - 80 : b]).max() > 0.1
         if i:
             gap = audio[round(phrases[i - 1]["end_s"] * SR) : a]
@@ -76,6 +88,51 @@ def test_pauses_are_short_within_a_speaker_and_longer_at_turns():
 def test_trim_rejects_silence():
     with pytest.raises(ValueError, match="silence"):
         trim(np.zeros(4800, dtype=np.float32), TTS_SR)
+
+
+def tone(seconds, level=0.5):
+    return level * np.sin(2 * np.pi * 200 * np.arange(round(seconds * TTS_SR)) / TTS_SR)
+
+
+@pytest.mark.parametrize(
+    ("pause", "kept"),
+    [(0.1, 0.1), (MAX_PAUSE_S, MAX_PAUSE_S), (3.0, MAX_PAUSE_S)],
+)
+def test_only_long_pauses_are_shortened(pause, kept):
+    gap = np.zeros(round(pause * TTS_SR))
+    out = shorten_pauses(np.concatenate([tone(0.5), gap, tone(0.5)]), TTS_SR)
+    assert len(out) / TTS_SR == pytest.approx(1.0 + kept, abs=0.011)
+    # both ends of the speech are still there
+    assert np.abs(out[:480]).max() > 0.1 and np.abs(out[-480:]).max() > 0.1
+
+
+def test_a_quiet_word_is_not_a_pause():
+    x = np.concatenate([tone(0.5), tone(1.0, level=0.05), tone(0.5)])  # 20 dB down, not 30
+    assert len(shorten_pauses(x, TTS_SR)) == len(x)
+
+
+def test_noise_in_a_pause_does_not_save_it():
+    noise = np.random.default_rng(0).normal(0, 0.003, 2 * TTS_SR)  # about 41 dB down
+    x = np.concatenate([tone(0.5), noise, tone(0.5)])
+    assert len(shorten_pauses(x, TTS_SR)) / TTS_SR == pytest.approx(1.0 + MAX_PAUSE_S, abs=0.011)
+
+
+def test_phrase_times_count_the_shortened_audio():
+    def pausing_say(text, voice_id):
+        return np.concatenate([tone(0.5), np.zeros(4 * TTS_SR), tone(0.5)]).astype(np.float32)
+
+    audio, phrases = render_call(script(), pausing_say, TTS_SR, VOICES, random.Random(0))
+    assert len(audio) == round(phrases[-1]["end_s"] * SR)
+    for p in phrases:
+        assert p["end_s"] - p["start_s"] == pytest.approx((1.0 + MAX_PAUSE_S) / TEMPO, abs=0.011)
+
+
+def test_faster_keeps_the_pitch():
+    out = faster(tone(1.0).astype(np.float32), TTS_SR)
+    assert len(out) / TTS_SR == pytest.approx(1 / TEMPO, abs=0.011)
+    mid = out[2400:-2400]  # away from the edges
+    peak = np.fft.rfftfreq(len(mid), 1 / TTS_SR)[np.abs(np.fft.rfft(mid)).argmax()]
+    assert peak == pytest.approx(200, abs=5)
 
 
 def test_voice_pairs_rotate_and_test_voices_are_held_out():

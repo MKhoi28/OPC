@@ -27,13 +27,16 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from data_gen.align import Emit, add_words, mms
-from data_gen.augment import augment, check_codecs
+from data_gen.augment import augment, check_codecs, ffmpeg
 
 SR = 16_000
 TTS = "vieneu-tts-v3-turbo"
 SAME_SPEAKER_GAP = (0.05, 0.2)  # T3: fixed long gaps sounded unnatural
 TURN_GAP = (0.15, 0.5)
 TRIM_DB = -40  # relative to the phrase's loudest 10 ms
+PAUSE_DB = -30  # same reference; above TRIM_DB, as a quiet run must also outlast MAX_PAUSE_S
+MAX_PAUSE_S = 0.2  # T10 review: TTS left up to 6 s inside a line, which sounded like slow motion
+TEMPO = 1.3  # T10 review: lines still sounded slow without those; picked by ear over 1.2
 TEST_EVERY = 10  # 1 in 10 voices is test-only; 1 scam + 1 normal call in 20 is a test call
 
 Say = Callable[[str, str], np.ndarray]  # (text, voice_id) -> mono float audio at the engine's rate
@@ -59,15 +62,38 @@ def assign(call_id: str, voice_ids: list[str]) -> tuple[str, str, str]:
     return split, caller, callee
 
 
+def frame_rms(audio: np.ndarray, frame: int) -> np.ndarray:
+    n = len(audio) // frame
+    return np.sqrt((audio[: n * frame].reshape(n, frame) ** 2).mean(axis=1))
+
+
 def trim(audio: np.ndarray, sr: int) -> np.ndarray:
     """Cut the silence TTS leaves before and after a phrase (in 10 ms steps)."""
     frame = sr // 100
-    n = len(audio) // frame
-    rms = np.sqrt((audio[: n * frame].reshape(n, frame) ** 2).mean(axis=1))
+    rms = frame_rms(audio, frame)
     loud = np.flatnonzero(rms > rms.max(initial=0) * 10 ** (TRIM_DB / 20))
     if not len(loud):
         raise ValueError("TTS returned silence")
     return audio[loud[0] * frame : (loud[-1] + 1) * frame]
+
+
+def shorten_pauses(audio: np.ndarray, sr: int) -> np.ndarray:
+    """Cut every pause inside a phrase down to MAX_PAUSE_S, keeping both of its ends."""
+    frame = sr // 100
+    rms = frame_rms(audio, frame)
+    quiet = (rms < rms.max(initial=0) * 10 ** (PAUSE_DB / 20)).astype(int)
+    keep = round(MAX_PAUSE_S * 100) // 2  # frames on each side
+    mask = np.ones(len(audio), dtype=bool)
+    for a, b in np.flatnonzero(np.diff(quiet, prepend=0, append=0)).reshape(-1, 2):
+        mask[(a + keep) * frame : max(a + keep, b - keep) * frame] = False
+    return audio[mask]
+
+
+def faster(audio: np.ndarray, sr: int) -> np.ndarray:
+    """Speed a phrase up by TEMPO with its pitch kept (ffmpeg atempo)."""
+    raw = ["-f", "f32le", "-ar", str(sr), "-ac", "1"]
+    pcm = audio.astype("<f4").tobytes()
+    return np.frombuffer(ffmpeg([*raw, "-i", "-", "-af", f"atempo={TEMPO}", *raw, "-"], pcm), "<f4")
 
 
 def render_call(
@@ -81,7 +107,8 @@ def render_call(
             lo, hi = SAME_SPEAKER_GAP if p["speaker"] == prev else TURN_GAP
             parts.append(np.zeros(round(rng.uniform(lo, hi) * SR)))
             pos += len(parts[-1])
-        speech = resample_poly(trim(say(p["text"], voices[p["speaker"]]), sr), SR // g, sr // g)
+        speech = faster(shorten_pauses(trim(say(p["text"], voices[p["speaker"]]), sr), sr), sr)
+        speech = resample_poly(speech, SR // g, sr // g)
         parts.append(speech)
         phrases.append({"start_s": pos / SR, "end_s": (pos + len(speech)) / SR, **p})
         pos += len(speech)
