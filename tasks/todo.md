@@ -156,17 +156,18 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 - **Files** in `samples/` (git-ignored):
   - `samples/<id>.m4a` or `samples/<id>.mp4` (`<id>` like `rp-001`)
   - `samples/<id>.txt`: a **verbatim** transcript, corrected by listening (what was said, not the script), one phrase per line: `caller: [urgency] Anh phải chuyển tiền ngay.` or `callee: Dạ, em nghe.` (no bracket = `none`). Hooks: `none`, `authority_impersonation`, `urgency`, `fear_of_loss`, `credential_request`, `money_transfer`, `secrecy`, `reward_lure`.
-  - `samples/labels.csv`: `call_id,label,pattern,split,speakers`, e.g. `rp-001,scam,fake_police,test,an;binh`. Patterns: scam `fake_police`, `fake_bank`, `fake_delivery_fee`, `prize_lottery`, `relative_emergency`, `fake_telco`, `investment_job`; normal `bank_reminder`, `delivery`, `family`, `customer_service`, `friend_chat`, `work_call`.
+  - `samples/labels.csv`: `call_id,label,pattern,split,speakers`, e.g. `rp-001,scam,fake_police,test,an;binh` (`speakers` = caller;callee). Patterns: scam `fake_police`, `fake_bank`, `fake_delivery_fee`, `prize_lottery`, `relative_emergency`, `fake_telco`, `investment_job`; normal `bank_reminder`, `delivery`, `family`, `customer_service`, `friend_chat`, `work_call`.
   - `samples/cuts.csv` (optional): `call_id,start_s,end_s,reason`, spans of a recording to drop (side talk, a take falling apart); `end_s` may be `end`. The recording itself stays untouched.
 
 **(b) Converter: `data_gen/roleplay.py`.** Decode to 16 kHz mono (ffmpeg), drop the `cuts.csv` spans, word timings by forced alignment (T8), phrase times from their first and last word, write `data/roleplay/train/` and `data/roleplay/test/` in the dataset format (`source: "roleplay"`).
 **Acceptance criteria:**
 - [ ] (a) ≥ 20 calls in `samples/` by 2026-11-01: 10 scam + 10 normal marked `test`, no test speaker in any `train` call, a consent "yes" from every speaker
-- [ ] Converter rejects with a clear error: missing or extra `labels.csv` row, missing transcript, unknown hook/speaker/label/pattern/split (fixture tests)
+- [x] Converter rejects with a clear error: missing or extra `labels.csv` row, missing transcript, unknown hook/speaker/label/pattern/split (fixture tests)
 - [ ] All recordings converted; `check` passes on `data/roleplay`; test split speaker-disjoint
 - [ ] 5 calls checked by ear: phrase timings within ±0.3 s
 
 **Progress (2026-11-02):** 20 recordings in `samples/` (16 min, 25–77 s each, shorter than the 1–3 min asked for; stereo with identical channels). No transcripts came with them, so `samples/rp-*.txt`, `labels.csv` (10 scam / 10 normal, all `test`, `speakers` empty) and `cuts.csv` (6 spans, 55 s) are drafts: PhoWhisper-large (whole-file, pause-split and finer pause-split passes) merged by reading, not yet heard by anyone. `samples/review.md` lists the removed spans and the lines to check by ear. All 20 align to the cut audio with no failures, but the MMS frame score can't find wrong lines: lines every pass agrees on score as low as 0.01. All 10 normals are `friend_chat`, so the test set has no role-played hard negatives.
+**Converter (2026-11-03):** `data_gen/roleplay.py` validates everything before touching audio and lists all problems at once. Beyond the list above it also rejects: a scam call with no hook tags (T12's risk target starts at the first hook), a mistyped tag that would count as spoken words, and output folders `labels.csv` no longer explains (a dropped or re-split call; it never deletes them itself). Every run reconverts every call, so corrected transcripts take effect. Tried on the real recordings in a scratch copy with placeholder speakers: 20 calls in 80 s on the RTX 4060, `check` 0 problems. `data/roleplay` is not written yet: the real `samples/` fails on purpose until the `speakers` column is filled.
 **Verification:** `pytest -q tests/data_gen/test_roleplay.py`; `python -m data_gen.roleplay --src samples --out data/roleplay`; `python -m data_gen.check data/roleplay`
 **Dependencies:** (a) none; (b) T8, T9
 **Files:** `data_gen/roleplay.py`, `tests/data_gen/test_roleplay.py`, `.gitignore` (`samples/`)
