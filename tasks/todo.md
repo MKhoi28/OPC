@@ -195,9 +195,11 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T12: Training windows, targets, sampler
 **Description:** `windows.py`: cut calls into 2 s windows (random offset), targets (words by midpoint, hook per token, risk label schedule from first hook), sampler giving real speech ≤ 40% of windows and the plain-speech share in stage 2. For the demo (decision 19), real speech means role-play train calls only, and there is no stage 2 share.
 **Acceptance criteria:**
-- [ ] Word-midpoint and hook alignment tested on a hand-made meta.json
-- [ ] Risk label is "normal" before the first hook and "scam" after it
-- [ ] Sampler share within ±2% of target over 10k draws; test split never sampled
+- [x] Word-midpoint and hook alignment tested on a hand-made meta.json
+- [x] Risk label is "normal" before the first hook and "scam" after it
+- [x] Sampler share within ±2% of target over 10k draws; test split never sampled
+
+**Result (2026-11-03):** `cut` follows live-app's last-window rule and normalizes text like PhoWhisper's own output (lowercase, no punctuation), so teacher-forced states match what inference sees. `targets` gives a token's hook to the decoder state that reads that token. The sampler is call-level (the GRU needs a call's windows in order) and only caps real speech at 40%; below the cap, real calls keep their natural share. **Checked against the real model on 8 role-play calls (143 windows):** the decoder sequence is identical to `generate()`'s with a prompt, word-by-word tokens equal whole-string tokens, and teacher-forced next-token accuracy is 68.0% against 0.7% for a deliberate off-by-one control. **Today's real share is 0%:** all 20 role-play calls are `test`, so training never hears a real voice until extra `train` calls exist from other speakers. T17 still has to build the 85/15 split and collate windows.
 **Verification:** `pytest -q tests/scam_model/test_windows.py`
 **Dependencies:** T11, data format from T9
 **Files:** `scam_model/windows.py`, `tests/scam_model/test_windows.py`
