@@ -66,7 +66,7 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 **Checkpoint B:** `check` passes on synthetic and real data; test splits are speaker-disjoint; ≥ 16/20 synthetic calls rated acceptable.
 
 ### Phase 2: Model
-- [ ] T11: ScamWhisper network (tiny-config tests + overfit test)
+- [x] T11: ScamWhisper network (tiny-config tests + overfit test)
 - [x] T12: Training windows, targets, and real-speech sampler
 - [ ] T17: Stage 1 training (heads only) on Kaggle: cache backbone outputs once, train heads on the cache
 - [ ] ~~T18: Stage 2 training (LoRA joint) on Kaggle~~ cut for the Nov 21 deadline (decision 19); after the demo

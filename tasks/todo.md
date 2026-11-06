@@ -184,9 +184,11 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T11: ScamWhisper network
 **Description:** `net.py`: load PhoWhisper-medium (T2) with encoder input padded to 30 s, add hook head, attention pools (acoustic pool masked to the window's real frames), projection, GRU call memory, risk head. A tiny random-init config for tests.
 **Acceptance criteria:**
-- [ ] Forward pass works at 0.5 s and 2 s input; output shapes match SPEC; padding frames don't change the acoustic pool
-- [ ] Tiny model overfits 4 windows (total loss → near zero)
-- [ ] Loss masking: plain-speech batches contribute only transcript loss
+- [x] Forward pass works at 0.5 s and 2 s input; output shapes match SPEC; padding frames don't change the acoustic pool
+- [x] Tiny model overfits 4 windows (total loss → near zero)
+- [x] Loss masking: plain-speech batches contribute only transcript loss
+
+**Result (2026-11-03):** `backbone()` (what T17 caches), `embed()`, `hook_head` and `call_memory()` are separate, and `forward()` chains them. `call_memory()` takes one window live or a whole call in training; both give the same result (tested). A window with no words pools to zeros instead of NaN. T20: `window_risk` is `call_memory()` from a new state, so it needs no extra head. **Real PhoWhisper-medium (RTX 4060):** logits equal Whisper's own, 3.2 GB peak; see T12 for the position check.
 **Verification:** `pytest -q tests/scam_model/test_net.py`
 **Dependencies:** Checkpoint A
 **Files:** `scam_model/net.py`, `tests/scam_model/test_net.py`
