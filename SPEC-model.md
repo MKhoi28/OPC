@@ -105,13 +105,13 @@ class StubDetector(Detector): ...   # deterministic fake for live-app developmen
 ```powershell
 pip install -e .[train,dev]
 python -m scam_model.spike --parquet data/raw/vietmed/test.parquet --condition Tel --minutes 30 --sizes small,medium --out runs/spike   # T2; parquet = VietMed test split from HF
-python -m scam_model.train --stage 1 --data data --out runs/s1
-python -m scam_model.train --stage 2 --data data --init runs/s1 --out runs/s2 [--resume]
+python -m scam_model.train --data data/synthetic data/roleplay --cache cache --out runs/s1   # stage 1: cache, then heads
+# stage 2 (LoRA) is cut for Nov 21 (decision 19)
 python -m scam_model.evaluate --ckpt runs/s1 --split test --report runs/s1/report.md
 python -m scam_model.bench --ckpt runs/s1 --device cuda      # latency per 2 s window
 pytest -q tests/scam_model
 ```
-`notebooks/train.ipynb` (Kaggle) only installs and runs the commands above.
+`notebooks/train.sh` (Kaggle) only installs and runs the commands above.
 
 ## Project Structure
 ```
@@ -124,7 +124,7 @@ scam_model/
   spike.py       T2 backbone comparison (WER + latency); kept to reproduce the decision
   detector.py    Detector, CallState, WindowResult, StubDetector (public API)
 tests/scam_model/
-notebooks/train.ipynb
+notebooks/train.sh
 ```
 
 ## Code Style

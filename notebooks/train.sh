@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# T17 on a Kaggle GPU: cache PhoWhisper-medium's outputs for every train call, then train the heads.
+#
+# Locally: commit, then python notebooks/bundle.py -> data/kaggle/opc-t10.zip (code at HEAD; the same
+# bundle as T10). Kaggle: a notebook with that dataset and ONE T10 render output attached (later also
+# data/roleplay as a dataset), GPU T4, internet on (the model comes from Hugging Face). One cell:
+#   !bash $(find /kaggle/input -name train.sh) 100   # timing run: cache 100 calls, print the speed
+#   !bash $(find /kaggle/input -name train.sh)       # full run: use "Save Version"
+# If a run stops, or to add calls later (role-play), attach its output too and resume from it:
+#   !PREV=/kaggle/input/<that output> bash $(find /kaggle/input -name train.sh)
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)  # the bundle: code/, scripts/, voices/
+OUT=/kaggle/working
+LIMIT=${1:-}
+
+pip install -q soundfile
+# every attached dataset root with a train split: synthetic/, and roleplay/ once it exists
+DATA=$(find /kaggle/input -path '*/train/manifest.csv' -printf '%h\n' | xargs -r -n1 dirname | sort -u)
+echo "datasets: $DATA"
+if [ -n "${PREV:-}" ]; then
+  for d in cache s1; do [ -d "$PREV/$d" ] && cp -rn "$PREV/$d" "$OUT"/; done
+  chmod -R u+w "$OUT"  # inputs are read-only; training rewrites s1/last.pt
+fi
+
+cd "$ROOT/code"  # python -m finds scam_model here, nothing to install
+# shellcheck disable=SC2086  # one argument per dataset root
+python -m scam_model.train --data $DATA --cache "$OUT/cache" --out "$OUT/s1" ${LIMIT:+--limit "$LIMIT"}
+ls -la "$OUT/s1" 2>/dev/null || true
