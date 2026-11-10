@@ -163,7 +163,7 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Acceptance criteria:**
 - [ ] (a) ≥ 20 calls in `samples/` by 2026-11-01: 10 scam + 10 normal marked `test`, no test speaker in any `train` call, a consent "yes" from every speaker
 - [x] Converter rejects with a clear error: missing or extra `labels.csv` row, missing transcript, unknown hook/speaker/label/pattern/split (fixture tests)
-- [ ] All recordings converted; `check` passes on `data/roleplay`; test split speaker-disjoint
+- [x] All recordings converted; `check` passes on `data/roleplay`; test split speaker-disjoint (2026-11-10: 20 test calls, 0.3 h, 9 speakers, 0 problems; no train calls yet)
 - [ ] 5 calls checked by ear: phrase timings within ±0.3 s
 
 **Progress (2026-11-02):** 20 recordings in `samples/` (16 min, 25–77 s each, shorter than the 1–3 min asked for; stereo with identical channels). No transcripts came with them, so `samples/rp-*.txt`, `labels.csv` (10 scam / 10 normal, all `test`, `speakers` empty) and `cuts.csv` (6 spans, 55 s) are drafts: PhoWhisper-large (whole-file, pause-split and finer pause-split passes) merged by reading, not yet heard by anyone. `samples/review.md` lists the removed spans and the lines to check by ear. All 20 align to the cut audio with no failures, but the MMS frame score can't find wrong lines: lines every pass agrees on score as low as 0.01. All 10 normals are `friend_chat`, so the test set has no role-played hard negatives.
