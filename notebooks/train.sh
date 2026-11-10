@@ -6,6 +6,8 @@
 # data/roleplay as a dataset), GPU T4, internet on (the model comes from Hugging Face). One cell:
 #   !bash $(find /kaggle/input -name train.sh) 100   # timing run: cache 100 calls, print the speed
 #   !bash $(find /kaggle/input -name train.sh)       # full run: use "Save Version"
+# The full run ends with T19's reports, s1/report-val.md and s1/report-test.md (the synthetic data
+# only lives on Kaggle). Training already done? Resume from it: the evaluation is all that runs.
 # If a run stops, or to add calls later (role-play), attach its output too and resume from it:
 #   !PREV=/kaggle/input/<that output> bash $(find /kaggle/input -name train.sh)
 set -euo pipefail
@@ -13,7 +15,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)  # the bundle: code/, scripts/, voices
 OUT=/kaggle/working
 LIMIT=${1:-}
 
-pip install -q soundfile
+pip install -q soundfile jiwer
 # every attached dataset root with a train split: synthetic/, and roleplay/ once it exists
 DATA=$(find /kaggle/input -path '*/train/manifest.csv' -printf '%h\n' | xargs -r -n1 dirname | sort -u)
 echo "datasets: $DATA"
@@ -25,4 +27,11 @@ fi
 cd "$ROOT/code"  # python -m finds scam_model here, nothing to install
 # shellcheck disable=SC2086  # one argument per dataset root
 python -m scam_model.train --data $DATA --cache "$OUT/cache" --out "$OUT/s1" ${LIMIT:+--limit "$LIMIT"}
+if [ -z "$LIMIT" ]; then
+  for split in val test; do
+    # shellcheck disable=SC2086
+    python -m scam_model.evaluate --ckpt "$OUT/s1" --data $DATA --split $split \
+      --report "$OUT/s1/report-$split.md"
+  done
+fi
 ls -la "$OUT/s1" 2>/dev/null || true

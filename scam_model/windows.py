@@ -53,14 +53,20 @@ def cut(meta: dict, duration_s: float, offset_s: float = 0.0) -> list[Window]:
     return windows
 
 
-def targets(windows: list[Window], k: int, tok) -> dict[str, list]:
-    """Teacher-forced decoder input for window k and its targets per position, in the order
-    generate() builds it: last 40 words as prompt, then the prefix, then the window's text.
+def prompt_head(prev: list[str], tok) -> list[int]:
+    """Decoder input before a window's own text, in the order generate() builds it: the last 40
+    words as prompt, then the prefix. Shared by training and the Detector, so they can't drift.
 
     tok: a WhisperTokenizer set to language="vi", task="transcribe", predict_timestamps=False.
     """
-    prev = [word for win in windows[:k] for word in win.words][-PROMPT_WORDS:]
-    head = (tok.get_prompt_ids(" ".join(prev)).tolist() if prev else []) + list(tok.prefix_tokens)
+    prev = prev[-PROMPT_WORDS:]
+    return (tok.get_prompt_ids(" ".join(prev)).tolist() if prev else []) + list(tok.prefix_tokens)
+
+
+def targets(windows: list[Window], k: int, tok) -> dict[str, list]:
+    """Teacher-forced decoder input for window k and its targets per position: prompt_head(), then
+    the window's text, one word at a time."""
+    head = prompt_head([word for win in windows[:k] for word in win.words], tok)
     toks: list[int] = []
     hooks: list[int] = []
     for word, hook in zip(windows[k].words, windows[k].hooks, strict=True):

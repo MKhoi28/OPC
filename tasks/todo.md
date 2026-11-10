@@ -233,8 +233,10 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T19: Evaluation script
 **Description:** `evaluate.py`: run calls window by window through the model (same path as inference), call-level WER (normalized), hook macro-F1, alert recall and false alarms at threshold 75, markdown report.
 **Acceptance criteria:**
-- [ ] Metric functions tested on fake predictions with known answers
-- [ ] Report covers synthetic val, real-speech val, and each interim test split, separately
+- [x] Metric functions tested on fake predictions with known answers
+- [ ] Report covers synthetic val, real-speech val, and each interim test split, separately (code done: one row per dataset and split; the reports wait for T17's checkpoint)
+
+**Code (2026-11-10):** `evaluate.py` streams each call through live-app's own `session.process` (2 s windows, last ≥ 0.5 s, silent windows skipped, failing windows counted, alert latched at 75), so it scores what the operator would see. WER: call-level over a dataset's calls (jiwer). Hook F1: macro (`train.macro_f1`) on the word pairs the WER alignment matches, so transcription errors count against it; each word's hook is read back from its window's flags. The report adds the missed scams and false alarms. It needs the real inference path, so T20's Detector came forward (see T20). Checked with random heads on the 4 held-out calls of the 41-call render: end to end, 0.42 s/window on the RTX 4060, zero-shot WER 24.1% on synthetic phone audio. The synthetic data is only on Kaggle, so `train.sh` writes `s1/report-val.md` and `s1/report-test.md` after training; VietMed and role-play run locally: `python -m scam_model.evaluate --ckpt runs/s1 --data data/real data/roleplay --split test --report runs/s1/report-real.md`.
 **Verification:** `pytest -q tests/scam_model/test_evaluate.py`
 **Dependencies:** T11 (can be written in parallel with T17/T18)
 **Files:** `scam_model/evaluate.py`, `tests/scam_model/test_evaluate.py`
@@ -243,7 +245,9 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 ### T20: Real Detector + latency bench
 **Description:** Implement `Detector.load/new_call/analyze` on the trained checkpoint (transcript prompt, GRU state in `CallState`), and `bench.py`.
 **Acceptance criteria:**
-- [ ] `analyze` over a call gives the same results as `evaluate.py` on that call
+- [x] `analyze` over a call gives the same results as `evaluate.py` on that call (by construction: evaluate calls it)
+
+**Detector (2026-11-10, written for T19):** `scam_model/infer.py`; `Detector.load(path)` returns it, so `detector.py` still imports no torch and the stub runs without it. Per window: the encoder once, `generate()` from its output (T2's decoding; same words as `spike.transcribe_stream` on 15 windows of syn-000018), then one decoder pass over `windows.prompt_head()` + the transcript one word at a time: the decoder input training cached (`prompt_head` is shared with `targets`). Flags: runs of words with the same argmax hook, score = mean token probability. `CallState` gains `words` (prompt) and `memory` (GRU state), additive. Left: `bench.py`, T4 latency, the concurrent-call cap.
 - [ ] ≤ 0.6 s per 2 s window on a Kaggle T4 (p95)
 - [ ] Pitch numbers from the bench: concurrent calls per T4 (unbatched) and GPU cost per call-minute; note batching windows across calls as the scale path
 - [ ] Set live-app's concurrent-call cap from the bench: `analyze()` is serialized across calls (Checkpoint A), so the cap is ⌊2 s / p95⌋; at 0.6 s that's 3, not the 4 in SPEC-live-app. Tell the frontend teammate if it changes.

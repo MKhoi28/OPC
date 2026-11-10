@@ -107,7 +107,7 @@ pip install -e .[train,dev]
 python -m scam_model.spike --parquet data/raw/vietmed/test.parquet --condition Tel --minutes 30 --sizes small,medium --out runs/spike   # T2; parquet = VietMed test split from HF
 python -m scam_model.train --data data/synthetic data/roleplay --cache cache --out runs/s1   # stage 1: cache, then heads
 # stage 2 (LoRA) is cut for Nov 21 (decision 19)
-python -m scam_model.evaluate --ckpt runs/s1 --split test --report runs/s1/report.md
+python -m scam_model.evaluate --ckpt runs/s1 --data data/real data/roleplay --split test --report runs/s1/report-real.md   # synthetic: on Kaggle, end of train.sh
 python -m scam_model.bench --ckpt runs/s1 --device cuda      # latency per 2 s window
 pytest -q tests/scam_model
 ```
@@ -122,7 +122,8 @@ scam_model/
   evaluate.py    call-level WER, hook F1, recall/false-alarm at threshold 75, report
   bench.py       latency benchmark
   spike.py       T2 backbone comparison (WER + latency); kept to reproduce the decision
-  detector.py    Detector, CallState, WindowResult, StubDetector (public API)
+  detector.py    Detector, CallState, WindowResult, StubDetector (public API, no torch import)
+  infer.py       the trained Detector that Detector.load() returns
 tests/scam_model/
 notebooks/train.sh
 ```

@@ -1,11 +1,13 @@
 """Inference API, the contract with live-app (SPEC-model.md "Inference API").
 
-The trained Detector lands in T20; StubDetector stands in until then.
+Detector.load() returns the trained network (scam_model/infer.py); StubDetector is the fake for
+live-app and frontend work. This module imports no torch, so the stub runs without it.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from typing import Any
 
 import numpy as np
 
@@ -43,7 +45,8 @@ class CallState:
 
     index: int = 0  # index of the next window
     samples: int = 0  # 16 kHz samples seen so far = start of the next window
-    # T20 adds the transcript prompt and GRU state
+    words: tuple[str, ...] = ()  # the transcript's last 40 words: the next window's prompt
+    memory: Any = field(default=None, compare=False, repr=False)  # GRU state; None = new call
 
 
 def check_audio(audio: np.ndarray) -> None:
@@ -62,7 +65,10 @@ class Detector:
 
     @classmethod
     def load(cls, path: str, device: str = "auto") -> Detector:
-        raise NotImplementedError("trained Detector arrives in T20; use StubDetector")
+        """path: a stage 1 checkpoint, or the run folder holding best.pt."""
+        from scam_model.infer import ScamDetector  # torch and transformers only for the real model
+
+        return ScamDetector.load(path, device)
 
     def new_call(self) -> CallState:
         return CallState()
@@ -70,7 +76,7 @@ class Detector:
     def analyze(self, audio: np.ndarray, state: CallState) -> tuple[WindowResult, CallState]:
         """audio: float32 mono 16 kHz, 0.5–2 s (last window may be short). Raises ValueError on
         bad input."""
-        raise NotImplementedError("trained Detector arrives in T20; use StubDetector")
+        raise NotImplementedError("use Detector.load() or StubDetector")
 
 
 STUB_SCRIPT = (
