@@ -250,12 +250,13 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 - [x] `analyze` over a call gives the same results as `evaluate.py` on that call (by construction: evaluate calls it)
 
 **Detector (2026-11-10, written for T19):** `scam_model/infer.py`; `Detector.load(path)` returns it, so `detector.py` still imports no torch and the stub runs without it. Per window: the encoder once, `generate()` from its output (T2's decoding; same words as `spike.transcribe_stream` on 15 windows of syn-000018), then one decoder pass over `windows.prompt_head()` + the transcript one word at a time: the decoder input training cached (`prompt_head` is shared with `targets`). Flags: runs of words with the same argmax hook, score = mean token probability. `CallState` gains `words` (prompt) and `memory` (GRU state), additive. Left: `bench.py`, T4 latency, the concurrent-call cap.
+**Bench (2026-11-13):** `bench.py` times `analyze()` on every full 2 s window of `--data`'s test calls, one call after another with its state carried, after 10 untimed warm-up windows; it prints mean/p50/p95/max, the cap ⌊2 s / p95⌋ and GPU-seconds per call-minute. Laptop smoke run (step-700 checkpoint, role-play, 40 windows): p95 2.7 s, but meaningless: the same windows take 0.2 s or 1.0 s with no link to transcript length (3–13 words, no repetition loops), so the shared laptop GPU sets the time. The T4 run decides.
 - [ ] ≤ 0.6 s per 2 s window on a Kaggle T4 (p95)
 - [ ] Pitch numbers from the bench: concurrent calls per T4 (unbatched) and GPU cost per call-minute; note batching windows across calls as the scale path
 - [ ] Set live-app's concurrent-call cap from the bench: `analyze()` is serialized across calls (Checkpoint A), so the cap is ⌊2 s / p95⌋; at 0.6 s that's 3, not the 4 in SPEC-live-app. Tell the frontend teammate if it changes.
-**Verification:** `pytest -q tests/scam_model/test_detector.py` (tiny model); `python -m scam_model.bench --ckpt runs/s1 --device cuda`
+**Verification:** `pytest -q tests/scam_model/test_detector.py` (tiny model); `python -m scam_model.bench --ckpt runs/s1 --data data/roleplay --device cuda`
 **Dependencies:** T17, T19 (T18 cut, decision 19)
-**Files:** `scam_model/detector.py`, `scam_model/bench.py`, `tests/scam_model/test_detector.py`
+**Files:** `scam_model/detector.py`, `scam_model/bench.py`, `tests/scam_model/test_detector.py`, `tests/scam_model/test_bench.py`
 **Size:** M
 
 ### ✅ Checkpoint C (human review)

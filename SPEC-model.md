@@ -108,7 +108,7 @@ python -m scam_model.spike --parquet data/raw/vietmed/test.parquet --condition T
 python -m scam_model.train --data data/synthetic data/roleplay --cache cache --out runs/s1   # stage 1: cache, then heads
 # stage 2 (LoRA) is cut for Nov 21 (decision 19)
 python -m scam_model.evaluate --ckpt runs/s1 --data data/real data/roleplay --split test --report runs/s1/report-real.md   # synthetic: on Kaggle, end of train.sh
-python -m scam_model.bench --ckpt runs/s1 --device cuda      # latency per 2 s window
+python -m scam_model.bench --ckpt runs/s1 --data data/roleplay --device cuda   # latency per 2 s window (test calls of --data)
 pytest -q tests/scam_model
 ```
 `notebooks/train.sh` (Kaggle) only installs and runs the commands above.
