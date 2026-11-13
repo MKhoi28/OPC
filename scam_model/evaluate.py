@@ -26,7 +26,7 @@ from live_app.session import Session, new_session, process
 from scam_model.detector import MIN_SAMPLES, SR, Detector
 from scam_model.spike import normalize_text
 from scam_model.train import is_val, macro_f1
-from scam_model.windows import WINDOW_S
+from scam_model.windows import WINDOW_S, call_label
 
 WIN = int(WINDOW_S * SR)
 
@@ -34,7 +34,7 @@ WIN = int(WINDOW_S * SR)
 @dataclass
 class Scored:
     call_id: str
-    label: str | None  # None: speech without scam labels, WER only
+    label: str  # "scam" or "normal" (call_label: public speech is normal)
     pattern: str | None
     seconds: float
     ref: list[str]
@@ -81,7 +81,7 @@ def score_call(call_id: str, meta: dict, s: Session, seconds: float) -> Scored:
     ok = [m for m in s.windows if m["status"] == "ok"]
     return Scored(
         call_id=call_id,
-        label=meta["label"],
+        label=call_label(meta),
         pattern=meta.get("pattern"),
         seconds=seconds,
         ref=ref,
@@ -159,7 +159,7 @@ def report(ckpt: str, split: str, results: dict[str, list[Scored]]) -> str:
             f"| {_share(*m['scams'])} | {_share(*m['normals'])} | {sum(c.errors for c in calls)} |"
         )
     for name, calls in results.items():
-        wrong = [c for c in calls if c.label and (c.label == "scam") != (c.alert_at is not None)]
+        wrong = [c for c in calls if (c.label == "scam") != (c.alert_at is not None)]
         if wrong:
             lines += ["", f"## {name}: missed scams and false alarms", ""]
             lines += [f"- {c.call_id} ({c.label}, {c.pattern}): max risk {c.max_risk}"

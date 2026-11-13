@@ -60,6 +60,7 @@ class ScamWhisper(nn.Module):
         self.proj = nn.Linear(2 * d, EMB_DIM)
         self.memory = nn.GRU(EMB_DIM, EMB_DIM, batch_first=True)
         self.risk_head = nn.Linear(EMB_DIM, 1)
+        self.acoustic = True  # False: the embedding ignores the sound, words only (T26 ablation)
 
     def backbone(self, mel: Tensor, dec_ids: Tensor) -> tuple[Tensor, Tensor, Tensor]:
         """(B, mels, 2 x frames), (B, T_tok) -> enc (B, frames, D), h (B, T_tok, D), logits."""
@@ -68,7 +69,7 @@ class ScamWhisper(nn.Module):
         return out.encoder_last_hidden_state, h, self.whisper.proj_out(h)
 
     def embed(self, enc: Tensor, enc_mask: Tensor, h: Tensor, tok_mask: Tensor) -> Tensor:
-        a = self.enc_pool(enc, enc_mask)  # acoustic: real frames only, never the 30 s padding
+        a = self.enc_pool(enc, enc_mask) * self.acoustic  # real frames only, never the padding
         s = self.dec_pool(h, tok_mask)  # semantic: this window's tokens, not the prompt
         return self.proj(torch.cat([a, s], dim=-1))  # (B, EMB_DIM)
 

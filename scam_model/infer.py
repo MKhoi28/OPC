@@ -57,6 +57,7 @@ class ScamDetector(Detector):
         dtype = torch.float16 if device.startswith("cuda") else torch.float32
         whisper = WhisperForConditionalGeneration.from_pretrained(ck["backbone"], torch_dtype=dtype)
         net = ScamWhisper(whisper)  # the heads stay fp32, as in training
+        net.acoustic = ck.get("acoustic", True)
         missing, unexpected = net.load_state_dict(ck["heads"], strict=False)
         bad = [k for k in missing if not k.startswith("whisper.")] + unexpected
         if bad:
@@ -75,7 +76,8 @@ class ScamDetector(Detector):
             task="transcribe",
             max_new_tokens=MAX_NEW_TOKENS,
         )
-        return normalize_text(_decode_new(self.tok, out[0], self.sot)).split()
+        words = normalize_text(_decode_new(self.tok, out[0], self.sot)).split()
+        return [w for w in words if w != "unk"]  # PhoWhisper's <unk>: not a Vietnamese word
 
     @torch.inference_mode()
     def analyze(self, audio: np.ndarray, state: CallState) -> tuple[WindowResult, CallState]:

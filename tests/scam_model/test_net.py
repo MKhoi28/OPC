@@ -77,6 +77,16 @@ def test_padding_frames_do_not_change_the_acoustic_pool():
     assert not torch.equal(pool(x, mask), pool(other, mask))  # real frames do count
 
 
+def test_words_only_embedding_ignores_the_sound():
+    net = tiny()
+    h, tok_mask = torch.randn(1, 3, 16), torch.ones(1, 3, dtype=torch.bool)
+    enc_mask = torch.ones(1, 10, dtype=torch.bool)
+    a, b = torch.randn(1, 10, 16), torch.randn(1, 10, 16)
+    assert not torch.equal(net.embed(a, enc_mask, h, tok_mask), net.embed(b, enc_mask, h, tok_mask))
+    net.acoustic = False
+    assert torch.equal(net.embed(a, enc_mask, h, tok_mask), net.embed(b, enc_mask, h, tok_mask))
+
+
 def test_pool_over_a_window_without_words_is_zero_and_trains_without_nan():
     pool = AttnPool(8)
     x = torch.randn(2, 5, 8, requires_grad=True)

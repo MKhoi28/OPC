@@ -42,7 +42,7 @@ Training and the demo both run on **Kaggle GPUs** (T4 ×2 or P100, 16 GB). The o
 - hook per token = hook of the phrase the word came from
 - call label = scam / normal, applied to the call memory's output at every window from the first hook onward (and "normal" before it), so risk *rises as evidence appears*
 
-**Data mix:** synthetic calls (1000) + **real speech** (public datasets now, role-play later), sampled at **up to 40% of training windows**, because real voices close the gap between TTS and humans. Real speech without scam labels contributes transcript loss only. Separately, 20% of each batch in stage 2 is plain Vietnamese speech (Common Voice vi, CC0) with only `L_transcript`.
+**Data mix:** synthetic calls (1000) + **real speech** (public datasets now, role-play later), sampled at **up to 40% of training windows**, because real voices close the gap between TTS and humans. Real speech without scam labels (public datasets) contributes transcript loss, and risk loss as a normal call: public datasets hold no scams (T26). It has no hook loss. Separately, 20% of each batch in stage 2 is plain Vietnamese speech (Common Voice vi, CC0) with only `L_transcript`.
 
 **Loss:** `L = L_transcript + λ·L_hook + μ·L_risk`. Start with λ = 0.5, μ = 1.0 and tune on validation.
 - `L_transcript`: token cross-entropy (standard Whisper loss)
@@ -51,7 +51,7 @@ Training and the demo both run on **Kaggle GPUs** (T4 ×2 or P100, 16 GB). The o
 
 **Stage 1 (heads only):** encoder and decoder frozen. Train head 2a, pooling, GRU, and risk layer.
 **Stage 2 (joint):** LoRA (r = 16) on decoder attention and the top encoder layers, plus all heads. **Not in the Nov 21 demo (decision 19).**
-**Demo (decision 19): stage 1 only.** Since nothing in the backbone trains, its outputs per window (the window's real encoder frames + teacher-forced decoder states, fp16) are computed once on Kaggle and cached, with one random offset per call; the heads then train on the cache for many epochs in minutes. The transcript is zero-shot PhoWhisper-medium (T2: 15.4% WER on 2 s phone windows), and speech without scam labels (VietMed) has no loss to train, so it is used for the WER test only.
+**Demo (decision 19): stage 1 only.** Since nothing in the backbone trains, its outputs per window (the window's real encoder frames + teacher-forced decoder states, fp16) are computed once on Kaggle and cached, with one random offset per call; the heads then train on the cache for many epochs in minutes. The transcript is zero-shot PhoWhisper-medium (T2: 15.4% WER on 2 s phone windows). VietMed train calls train the risk as normal calls, with no hook loss (T26, 2026-11-13: the first checkpoint, trained on TTS voices only, alerted on both VietMed test calls). Its test calls stay the WER test.
 Kaggle sessions cap at 12 h and ~30 GPU-h/week, so `train.py` checkpoints every N steps and can resume.
 
 **Splits:** synthetic 85/15 train/val by call and script. **Interim test set** (until role-play exists): VietMed `Tel` test (WER on real phone audio) + 100 synthetic calls with held-out voices (scam detection). No public real-voice scam audio exists, so real-voice scam accuracy can only be measured once role-play is recorded. Test data is **never used to train or tune**. Role-play test calls replace or extend this once recorded.

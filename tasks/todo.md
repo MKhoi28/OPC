@@ -259,6 +259,22 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Files:** `scam_model/detector.py`, `scam_model/bench.py`, `tests/scam_model/test_detector.py`, `tests/scam_model/test_bench.py`
 **Size:** M
 
+### T26: Real-voice false alarms (added 2026-11-13)
+**Description:** The step-700 checkpoint alerts on both VietMed test calls (at 4 s and 22 s) and on 2/10 role-play normals. Its heads have only heard TTS voices. Stage 1 retrains in minutes on the cache, so:
+- (a) VietMed train calls (no scams) train the risk as normal calls (`windows.call_label`), hook loss masked. That's 14 calls (8.7 h, ~15.7k windows, about 34% of training windows) plus VietMed_009 in val (65 min).
+- (b) the same with `--words-only` (acoustic pool off), to see whether the sound causes the alarms.
+- (c) drop PhoWhisper's `<unk>` from transcripts (0.2–0.7% of words in T2).
+
+Risk: every real voice in training is normal, so the model may learn "real voice = safe" and miss role-play scams. Words-only can't take that shortcut; only role-play train calls with scams remove it.
+**Acceptance criteria:**
+- [ ] `data/real` on Kaggle; VietMed cached (~17.6k windows, ~4 GB; the whole cache in RAM ≈ 11 GB)
+- [ ] `s2` and `s2-words` trained. Pick by val, rule fixed before any test number: lower `real_alarm_windows` (VietMed_009 windows at call risk ≥ 75), unless synthetic val recall drops more than 5 points; a tie goes to words-only.
+- [ ] Chosen checkpoint: role-play test locally (milestone), VietMed test from the Kaggle report; numbers in the doc
+**Verification:** `pytest -q tests/scam_model`; on Kaggle, `log.csv` and `report-val.md` of both runs
+**Dependencies:** T17, T19
+**Files:** `scam_model/windows.py`, `scam_model/train.py`, `scam_model/net.py`, `scam_model/infer.py`, `scam_model/evaluate.py`, `notebooks/train.sh`, `tests/scam_model/`
+**Size:** S
+
 ### ✅ Checkpoint C (human review)
 - [ ] Real-voice test: ≥ 80% scams alerted, ≤ 20% false alarms
 - [ ] Call-level WER reported (zero-shot for the demo, decision 19; ≤ 10% needs stage 2)

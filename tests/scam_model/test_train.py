@@ -146,6 +146,20 @@ def test_resume_continues_from_the_same_step(tmp_path):
     )
 
 
+def test_words_only_run_saves_the_switch_and_logs_real_voice_alarms(tmp_path):
+    fake_cache(tmp_path / "cache")
+    p = next(p for p in sorted((tmp_path / "cache").glob("*.pt")) if is_val(p.stem))
+    c = torch.load(p)  # make it a VietMed val call: normal throughout (call_label)
+    torch.save({**c, "source": "public:vietmed", "label": "normal", "risk": c["risk"] * 0}, p)
+    fit(tmp_path / "cache", tmp_path / "run", config(), 2, 2, "cpu", acoustic=False)
+
+    best = torch.load(tmp_path / "run" / "best.pt", weights_only=False)
+    assert best["acoustic"] is False
+    assert 0 <= best["real_alarm_windows"] <= 1  # not nan: the real call is counted
+    header = (tmp_path / "run" / "log.csv").read_text().splitlines()[0]
+    assert header.endswith(",false_alarms,real_alarm_windows")
+
+
 def test_weightless_backbone_keeps_real_heads():
     net = heads(config())
     assert next(net.whisper.parameters()).is_meta

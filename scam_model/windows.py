@@ -1,7 +1,8 @@
 """Training windows and their targets, from meta.json word timings (SPEC-model "Training").
 
 A word belongs to the window holding its midpoint. A call's risk target is "normal" until the window
-with its first hook, and "scam" from there on, so risk rises as evidence appears.
+with its first hook, and "scam" from there on, so risk rises as evidence appears. Speech without
+a scam label (VietMed) is normal throughout (call_label).
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ class Window:
     end_s: float
     words: list[str]  # normalized like PhoWhisper's own output: lowercase, no punctuation
     hooks: list[str | None]  # per word; None = speech without hook labels
-    risk: float | None  # 1 = scam, 0 = normal, None = no label
+    risk: float  # 1 = scam, 0 = normal
 
 
 def cut(meta: dict, duration_s: float, offset_s: float = 0.0) -> list[Window]:
@@ -35,7 +36,7 @@ def cut(meta: dict, duration_s: float, offset_s: float = 0.0) -> list[Window]:
     windows: list[Window] = []
     start = offset_s
     while duration_s - start >= MIN_LAST_WINDOW_S:
-        windows.append(Window(start, min(start + WINDOW_S, duration_s), [], [], None))
+        windows.append(Window(start, min(start + WINDOW_S, duration_s), [], [], 0.0))
         start += WINDOW_S
     first_hook = float("inf")
     for p in meta["phrases"]:
@@ -47,10 +48,16 @@ def cut(meta: dict, duration_s: float, offset_s: float = 0.0) -> list[Window]:
             if 0 <= k < len(windows) and (text := normalize_text(w["w"])):
                 windows[k].words.append(text)
                 windows[k].hooks.append(p["hook"])
+    scam = call_label(meta) == "scam"
     for win in windows:
-        if meta["label"] is not None:
-            win.risk = float(meta["label"] == "scam" and first_hook < win.end_s)
+        win.risk = float(scam and first_hook < win.end_s)
     return windows
+
+
+def call_label(meta: dict) -> str:
+    """The call's label, scam or normal. Public speech has no label in the data contract but holds
+    no scams (VietMed: doctors and patients), so it trains and scores as normal (T26)."""
+    return meta["label"] or "normal"
 
 
 def prompt_head(prev: list[str], tok) -> list[int]:

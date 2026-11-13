@@ -46,7 +46,8 @@ def test_last_partial_window_needs_half_a_second(duration, ends):
 
 @pytest.mark.parametrize(
     ("label", "risk"),
-    [("scam", [0.0, 1.0, 1.0]), ("normal", [0.0, 0.0, 0.0]), (None, [None, None, None])],
+    # None: public speech (VietMed), no label but no scams either (T26)
+    [("scam", [0.0, 1.0, 1.0]), ("normal", [0.0, 0.0, 0.0]), (None, [0.0, 0.0, 0.0])],
 )
 def test_risk_is_normal_before_the_first_hook_and_scam_from_its_window_on(label, risk):
     # the first hook word's midpoint is 3.2 s, in the second window

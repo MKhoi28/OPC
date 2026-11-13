@@ -25,7 +25,7 @@ from torch.nn.utils.rnn import pad_sequence
 from data_gen.taxonomy import HOOKS
 from scam_model.net import BACKBONE, SAMPLES_PER_FRAME, ScamWhisper, risk_loss, token_loss
 from scam_model.spike import SR
-from scam_model.windows import IGNORE, Call, cut, sample_calls, targets, train_calls
+from scam_model.windows import IGNORE, Call, call_label, cut, sample_calls, targets, train_calls
 
 VAL_PCT = 15  # SPEC-model: 85/15 train/val by call
 BATCH_CALLS = 16
@@ -67,12 +67,12 @@ def cache_call(net: ScamWhisper, fe, tok, call: Call, batch: int = 8) -> dict:
     return {
         "call_id": call.dir.name,
         "source": call.meta["source"],
-        "label": call.meta["label"],
+        "label": call_label(call.meta),
         "duration_s": call.duration_s,
         "enc": enc,  # per window (frames, D)
         "h": h,  # per window (own tokens, D)
         "hooks": hooks,  # per window (own tokens,)
-        "risk": torch.tensor([IGNORE if w.risk is None else w.risk for w in ws], dtype=torch.float),
+        "risk": torch.tensor([w.risk for w in ws], dtype=torch.float),
     }
 
 
@@ -150,8 +150,10 @@ def macro_f1(pred: Tensor, gold: Tensor) -> float:
 
 @torch.no_grad()
 def evaluate(net: ScamWhisper, calls: list[dict], device) -> dict:
+    """real_alarm_windows: share of windows on real-voice normal calls (VietMed val) with call risk
+    >= 75. Only one VietMed call is in val, so a per-window rate says more than its one alert."""
     loss = n = 0.0
-    preds, golds, alerted = [], [], {"scam": [], "normal": []}
+    preds, golds, alerted, real = [], [], {"scam": [], "normal": []}, []
     for i in range(0, len(calls), BATCH_CALLS):
         part = calls[i : i + BATCH_CALLS]
         risk, risk_t, hook, hook_t = forward(net, part, device)
@@ -164,20 +166,30 @@ def evaluate(net: ScamWhisper, calls: list[dict], device) -> dict:
             r = r[t != IGNORE]
             call_risk = r.sigmoid().max().item() * 100 if len(r) else 0.0  # max, as in live-app
             alerted[c["label"]].append(call_risk >= ALERT)
+            if c["source"] != "synthetic" and c["label"] == "normal":
+                real += (r.sigmoid() * 100 >= ALERT).tolist()
     rate = lambda xs: sum(xs) / len(xs) if xs else float("nan")  # noqa: E731
     return {
         "val_risk_loss": loss / max(n, 1),
         "hook_f1": macro_f1(torch.cat(preds), torch.cat(golds)),
         "recall": rate(alerted["scam"]),
         "false_alarms": rate(alerted["normal"]),
+        "real_alarm_windows": rate(real),
     }
 
 
 def fit(
-    cache: Path, out: Path, config, steps: int, eval_every: int, device: str, seed: int = 0
+    cache: Path,
+    out: Path,
+    config,
+    steps: int,
+    eval_every: int,
+    device: str,
+    seed: int = 0,
+    acoustic: bool = True,
 ) -> None:
     """Train the heads; resume from <out>/last.pt. Saves last.pt and the lowest-val-risk-loss
-    best.pt every eval_every steps."""
+    best.pt every eval_every steps. acoustic=False: words only (T26 ablation)."""
     calls = [torch.load(p) for p in sorted(cache.glob("*.pt"))]
     val = [c for c in calls if is_val(c["call_id"])]
     train = [c for c in calls if not is_val(c["call_id"])]
@@ -185,6 +197,7 @@ def fit(
     print(f"{len(pool)} train calls, {len(val)} val calls", flush=True)
     torch.manual_seed(seed)
     net = heads(config)
+    net.acoustic = acoustic
     for name, m in net.named_children():
         if name != "whisper":
             m.to(device)
@@ -203,7 +216,9 @@ def fit(
         print(f"resumed at step {step}", flush=True)
     log = out / "log.csv"
     if not log.exists():
-        log.write_text("step,train_loss,val_risk_loss,hook_f1,recall,false_alarms\n")
+        log.write_text(
+            "step,train_loss,val_risk_loss,hook_f1,recall,false_alarms,real_alarm_windows\n"
+        )
     total = 0.0
     while step < steps:
         batch = [c.meta for c in sample_calls(pool, BATCH_CALLS, rng)]
@@ -219,7 +234,8 @@ def fit(
         m = evaluate(net, val, device) if val else {}
         if m and m["val_risk_loss"] < best:
             best = m["val_risk_loss"]
-            ckpt = {"backbone": BACKBONE, "heads": head_state(net), "step": step, **m}
+            ckpt = {"backbone": BACKBONE, "heads": head_state(net), "acoustic": acoustic,
+                    "step": step, **m}  # fmt: skip
             torch.save(ckpt, out / "best.pt")
         train_loss = total / (step % eval_every or eval_every)
         total = 0.0
@@ -241,6 +257,7 @@ def main() -> None:
     ap.add_argument("--limit", type=int, help="cache N more calls and stop (timing run)")
     ap.add_argument("--steps", type=int, default=2000)
     ap.add_argument("--eval-every", type=int, default=100)
+    ap.add_argument("--words-only", action="store_true", help="no acoustic pool (T26 ablation)")
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -252,7 +269,8 @@ def main() -> None:
     from transformers import WhisperConfig
 
     config = WhisperConfig.from_pretrained(BACKBONE)
-    fit(args.cache, args.out, config, args.steps, args.eval_every, device)
+    fit(args.cache, args.out, config, args.steps, args.eval_every, device,
+        acoustic=not args.words_only)  # fmt: skip
 
 
 if __name__ == "__main__":
