@@ -59,6 +59,28 @@ Licenses must be re-checked on each model's Hugging Face page before use. PhoWhi
 
 Non-commercial licenses are acceptable for the competition prototype, but **must be replaced before any commercial use**.
 
+## Commercial readiness (T22, draft 2026-11-14)
+What the operator would ship, and what has to change first. "Verify" means the license comes from memory or an old note, not from the source page: check it before the pitch.
+
+| Component | Role | License | Commercial OK? | Replacement / plan |
+|---|---|---|---|---|
+| `vinai/PhoWhisper-medium` | Speech backbone (in the shipped model) | BSD-3 (HF card) / Apache 2.0 (GitHub) | Yes | — |
+| Trained checkpoint `s1` | The product model | Ours, but trained on data below | **Not yet** (inherits NC risk from the MMS timings and scamtext-styled scripts) | Retrain once both are replaced; same code, one Kaggle run |
+| MMS-300M forced aligner (`MahmoudAshraf/mms-300m-1130-forced-aligner`) | Word timings for training data only (T8) | CC-BY-NC 4.0 | **No** | PhoWhisper word timestamps (cross-attention DTW, permissive); re-run T8's ±0.3 s check |
+| vietkemmai `scamtext_dataset.txt` | Style examples in the script prompt | Research / non-commercial | **No** | Scripts styled from the operator's own reported-scam texts, or from no examples (taxonomy only) |
+| VieNeu-TTS v3 Turbo | Renders synthetic calls | Apache 2.0 | Yes | — |
+| Common Voice vi | Voice-cloning references | CC0 | Yes | — |
+| `leduckhai/VietMed` | Real normal speech, WER benchmark | MIT (confirmed on HF) | Yes | — |
+| Bud500 | Listed as a fallback, not used | CC BY-NC-SA 4.0 | No | Stays unused |
+| Team role-play recordings | Test set, demo | Ours; speakers consented to the competition | Only for what the consent covers | New consent wording before commercial use, or operator-recorded calls |
+| Gemini API (`gemini-flash-latest`) | Writes synthetic scripts (offline, no client data) | Google API terms (verify: paid vs free tier, and the no-competing-models clause) | Yes on the paid tier; the free tier lets Google use prompts | Paid tier, or an open LLM (Qwen, Apache 2.0) |
+| Python stack: torch, numpy, scipy, soundfile, uvicorn, websockets (BSD-3); transformers, peft, datasets, safetensors, jiwer, google-genai (Apache 2.0); fastapi (MIT) | Training and serving | Permissive (verify versions in the final build) | Yes | — |
+| ffmpeg | Decodes files in the replay client and data converters only; not in the server | LGPL or GPL, depending on the build | Yes if not shipped; the operator's audio feed sends PCM | Ship none, or an LGPL build |
+| Kaggle + cloudflared quick tunnel | Demo hosting only | Kaggle terms; cloudflared Apache 2.0 (quick tunnels are for testing, no SLA) | Demo only | Operator's own GPU servers inside their network; no tunnel |
+| Message check (T24 QR, T25 OCR) | Not shipped for Nov 21 | ChongLuaDao blocklist CC0; OCR engine not chosen | — | Check the OCR engine's license when T25 resumes |
+
+**Summary for the pitch:** the runtime stack (PhoWhisper, FastAPI, torch) is commercially clean. Two training-time inputs are non-commercial (MMS timings, scamtext style examples); both have a named permissive replacement, after which the model is retrained once. The demo hosting is replaced by the operator's own servers.
+
 **No public Vietnamese scam-call audio exists** (checked 2026-10-26). Until role-play is recorded, scam detection can only be measured on held-out synthetic calls, and real-voice accuracy is unknown.
 
 ## Shared repository layout

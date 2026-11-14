@@ -402,6 +402,8 @@ A subscriber reports a suspicious message or QR code to the operator as an image
 - Delay per window, end to end through the tunnel (inference + network): p95 0.96 s over 230 windows (the first call's first 3 windows left out as cold start: 4.9, 3.4, 1.9 s, one `lag` message). Other windows above 2 s: rp-004 one at 3.0 s, `long` two at 5.1 and 3.1 s (at 288 s; the next windows are back at 0.7 s).
 - Lag over 5 min (`long.wav` = rp-004, 008, 009, 010, 013 joined, 308 s): per-minute average 0.67, 0.67, 0.71, 0.75, 1.01 (the spike), 0.72 s. No growing lag.
 - Peak call risk: rp-009 5 (16 locally: the T4 changes words, as expected), rp-004 55, rp-001 10, rp-002 18. No single call alerts. `long` alerts at 158 s, in rp-009's part, only because earlier scam audio raised the call state: not a detection of rp-009.
+- All 20 role-play calls, T4 through the tunnel (second server start): 5/10 scams alert (rp-010 at 6 s, rp-017 at 6 s, rp-016 at 16 s, rp-015 at 20 s, rp-013 at 36 s), 2/10 normals alert (rp-019 at 10 s, rp-020 at 22 s). The same counts as s1 locally on this code; measured on the calls used to choose the model, not accuracy. Each server start's first call has a cold start (rp-003: one `lag`).
+- Demo set: scams rp-010, rp-017, rp-015; normals rp-001, rp-006, rp-012 (peaks 10, 7, 9). Send one throwaway call first after each server start to warm it up.
 - Backup demo run = these outputs. T20's p95 needs `bench.py` on the T4 (model time without the tunnel); the 0.96 s here is an upper bound.
 **Acceptance criteria:**
 - [x] Results arrive ≤ 2 s after each window through the tunnel, with no growing lag over 3 min (p95 0.96 s; a cold start and 3 isolated windows of 3–5 s, all recovered)
@@ -416,8 +418,8 @@ A subscriber reports a suspicious message or QR code to the operator as an image
 ### T22: Commercial-readiness license plan
 **Description:** For the B2B pitch: list every model, dataset and API the product uses with its license, whether it allows commercial use by a telecom operator, and the replacement for each one that doesn't. Known so far: PhoWhisper (Apache 2.0 / BSD-3), VieNeu-TTS (Apache 2.0), VietMed (MIT), Common Voice (CC0) are fine; vietkemmai `scamtext_dataset.txt` (style examples in the script prompt) and Bud500 (if used) and the MMS forced-aligner weights (T8, CC-BY-NC 4.0; used only to time training data) are non-commercial; G-OmniVoice was dropped (Higgs license, > 100k users needs a separate deal); the Gemini free tier may use prompts to improve Google's products, so no client data goes into it (so no screenshots either). Message check (T24, T25): ChongLuaDao blocklist (CC0); vietkemmai `scamtext_dataset.txt` now also trains the message classifier (non-commercial); OCR engine, its weights and OpenCV still to check.
 **Acceptance criteria:**
-- [ ] Table in SPEC.md ("Commercial readiness"): component, license, commercial OK?, replacement
-- [ ] Each non-commercial component has a named replacement or removal plan
+- [x] Table in SPEC.md ("Commercial readiness"): component, license, commercial OK?, replacement (draft 2026-11-14; rows marked "verify" still need the source page)
+- [x] Each non-commercial component has a named replacement or removal plan
 **Verification:** Manual: reviewed with the business lead before the pitch
 **Dependencies:** None
 **Files:** `SPEC.md`
