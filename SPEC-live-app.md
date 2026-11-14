@@ -59,7 +59,7 @@ python -m live_app --ckpt runs/s1 --port 8000               # real model (stage 
 python -m live_app.replay samples/rp-001.m4a --token dev   # --url defaults to ws://127.0.0.1:8000/ws/call; --caller optional
 pytest -q tests/live_app
 ```
-`notebooks/serve.ipynb` (Kaggle): attach the checkpoint dataset, start the server, start `cloudflared`, print the public URL.
+`notebooks/serve.sh` (Kaggle, one cell in an interactive notebook, like `train.sh`): finds `<RUN>/best.pt` in the attached training output, starts the server with a random `API_TOKEN` unless one is set, starts `cloudflared`, and prints the public URLs and the token.
 
 ## Project Structure
 ```
@@ -70,7 +70,7 @@ live_app/
   session.py     per-call state: CallState, results, alert latch, summary export, call registry
   replay.py      reference client: streams a file at real-time pace and prints results
 tests/live_app/
-notebooks/serve.ipynb
+notebooks/serve.sh
 ```
 
 ## Behaviour details

@@ -266,6 +266,13 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 - (c) drop PhoWhisper's `<unk>` from transcripts (0.2–0.7% of words in T2).
 
 Risk: every real voice in training is normal, so the model may learn "real voice = safe" and miss role-play scams. Words-only can't take that shortcut; only role-play train calls with scams remove it.
+**Result (2026-11-13, Kaggle T4, then role-play locally):** the risk above happened, and words-only didn't stop it.
+- **Kaggle:** both runs' `best.pt` come from early steps (s2 at 500, s2-words at 600; val loss rises after). Both have `real_alarm_windows` 0 and synthetic val recall 100%, so the rule picks s2-words.
+- **Kaggle reports:** VietMed val call alerted for s2 (max 78), not for s2-words. VietMed test alerted 1/2 for s2, 0/2 for s2-words (s1: 2/2). Synthetic val normal calls alerted: s2 6/77, s2-words 12/77, mostly `bank_reminder`. VietMed WER 15.4–15.6%.
+- **Role-play test, current code (with the `<unk>` filter):** s2-words alerts on 1/10 scams (rp-010 only) and 1/10 normals. s1 alerts on 5/10 scams and 2/10 normals (on 11-12's code it was 7/10; it lost rp-009 and rp-018).
+- **Cause:** real speech in training is only ever normal, so real conversational speech now scores low. The decoder states still carry the domain even without the acoustic pool, and val has no real-voice scams, so the rule couldn't see the failure.
+- **Fix:** role-play train calls with scams, which are also the only possible real-voice val set. The checkpoint for the demo is the user's decision: choosing it from these 20 calls means they stop being a clean test.
+- **Decision (user, 2026-11-14):** the demo stays on `s1` (decision 19), with the `<unk>` filter. Its role-play numbers (5/10 scams, 2/10 normals) are reported as "measured on the calls used to choose the model", never as accuracy. s2 and s2-words are not used.
 **Acceptance criteria:**
 - [ ] `data/real` on Kaggle; VietMed cached (~17.6k windows, ~4 GB; the whole cache in RAM ≈ 11 GB)
 - [ ] `s2` and `s2-words` trained. Pick by val, rule fixed before any test number: lower `real_alarm_windows` (VietMed_009 windows at call risk ≥ 75), unless synthetic val recall drops more than 5 points; a tie goes to words-only.
@@ -385,15 +392,19 @@ A subscriber reports a suspicious message or QR code to the operator as an image
 ## Phase 3c: Deploy
 
 ### T21: Kaggle serving + end-to-end run
-**Description:** `notebooks/serve.ipynb`: attach the checkpoint dataset, start the server with the real `Detector`, start a `cloudflared` quick tunnel, print the public URL. Run `replay.py` through the tunnel on 2 scam and 2 normal real-voice test samples, and record a backup demo run.
+**Description:** `notebooks/serve.sh` (one cell, interactive Kaggle notebook, like `train.sh`; a script instead of a `.ipynb` so it is diffable and ships in the bundle): find `<RUN>/best.pt` in the attached output, start the server with the real `Detector` and a random `API_TOKEN` unless one is set, start a `cloudflared` quick tunnel, print the public URLs and token. Run `replay.py` through the tunnel on 2 scam and 2 normal real-voice test samples, and record a backup demo run.
+**Local run (2026-11-13, RTX 4060, localhost, no tunnel, s1):**
+- The real-model server path matches evaluate's path exactly on the same code: rp-009 has the same transcript and call risk in every window; rp-001 peaks at 10 on both.
+- Delay per window: rp-009 avg 0.94 s, max 2.27 s; rp-001 avg 0.78 s, max 1.66 s (shared laptop GPU).
+- Finding: T26's `<unk>` filter changes results a lot. With the old code, `<unk>` went into the next window's prompt and the transcripts differed ("ngân hàng" for "đơn hàng"); rp-009 peaked at 98 and alerted at 16 s. With the filter it peaks at 16 and doesn't alert. The filter stays: training read reference words, which never contain `unk`, so it is the consistent choice, decided before this result. The 11-12 role-play numbers (7/10, 2/10) belong to the old code, so the milestone re-runs s1 on the current code next to T26's pick. Risk follows a few words, so a different GPU (T4) can change which calls alert: rehearse on the Kaggle server itself.
 **Acceptance criteria:**
 - [ ] Results arrive ≤ 2 s after each window through the tunnel, with no growing lag over 3 min
-- [ ] Replay results match `evaluate.py` for the same calls
+- [x] Replay results match `evaluate.py` for the same calls (locally, same code; the tunnel only carries the bytes)
 - [ ] The frontend teammate connects to the URL successfully
 - [ ] `POST /check/image` works through the tunnel on 3 test screenshots and 2 QR images
 **Verification:** Manual: replay delay report + teammate confirmation
 **Dependencies:** T16, T20, T25, Checkpoint C
-**Files:** `notebooks/serve.ipynb`
+**Files:** `notebooks/serve.sh`
 **Size:** S
 
 ### T22: Commercial-readiness license plan
