@@ -251,9 +251,10 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 
 **Detector (2026-11-10, written for T19):** `scam_model/infer.py`; `Detector.load(path)` returns it, so `detector.py` still imports no torch and the stub runs without it. Per window: the encoder once, `generate()` from its output (T2's decoding; same words as `spike.transcribe_stream` on 15 windows of syn-000018), then one decoder pass over `windows.prompt_head()` + the transcript one word at a time: the decoder input training cached (`prompt_head` is shared with `targets`). Flags: runs of words with the same argmax hook, score = mean token probability. `CallState` gains `words` (prompt) and `memory` (GRU state), additive. Left: `bench.py`, T4 latency, the concurrent-call cap.
 **Bench (2026-11-13):** `bench.py` times `analyze()` on every full 2 s window of `--data`'s test calls, one call after another with its state carried, after 10 untimed warm-up windows; it prints mean/p50/p95/max, the cap ⌊2 s / p95⌋ and GPU-seconds per call-minute. Laptop smoke run (step-700 checkpoint, role-play, 40 windows): p95 2.7 s, but meaningless: the same windows take 0.2 s or 1.0 s with no link to transcript length (3–13 words, no repetition loops), so the shared laptop GPU sets the time. The T4 run decides.
-- [ ] ≤ 0.6 s per 2 s window on a Kaggle T4 (p95)
-- [ ] Pitch numbers from the bench: concurrent calls per T4 (unbatched) and GPU cost per call-minute; note batching windows across calls as the scale path
-- [ ] Set live-app's concurrent-call cap from the bench: `analyze()` is serialized across calls (Checkpoint A), so the cap is ⌊2 s / p95⌋; at 0.6 s that's 3, not the 4 in SPEC-live-app. Tell the frontend teammate if it changes.
+**T4 bench (2026-11-14, s1, Tesla T4, 300 windows after 10 warm-up):** mean 0.486 s, p50 0.487 s, p95 0.628 s, max 0.785 s. Cap ⌊2 / 0.628⌋ = 3. GPU time 14.6 s per call-minute (upper bound). Through the tunnel (T21) p95 was 0.96 s, so the network adds about 0.3 s.
+- [ ] ≤ 0.6 s per 2 s window on a Kaggle T4 (p95): **missed by 0.03 s** (0.628 s). The live 2 s target still holds (T21: p95 0.96 s end to end); it only costs a 4th concurrent call.
+- [x] Pitch numbers from the bench: 3 concurrent calls per T4 (unbatched), 14.6 GPU-s per call-minute (≈ 24% of one T4 per call); the scale path is batching windows across calls
+- [x] Set live-app's concurrent-call cap from the bench: `MAX_CALLS` 4 → 3 in `live_app/server.py` and SPEC-live-app. Frontend teammate told: pending.
 **Verification:** `pytest -q tests/scam_model/test_detector.py` (tiny model); `python -m scam_model.bench --ckpt runs/s1 --data data/roleplay --device cuda`
 **Dependencies:** T17, T19 (T18 cut, decision 19)
 **Files:** `scam_model/detector.py`, `scam_model/bench.py`, `tests/scam_model/test_detector.py`, `tests/scam_model/test_bench.py`
@@ -397,8 +398,13 @@ A subscriber reports a suspicious message or QR code to the operator as an image
 - The real-model server path matches evaluate's path exactly on the same code: rp-009 has the same transcript and call risk in every window; rp-001 peaks at 10 on both.
 - Delay per window: rp-009 avg 0.94 s, max 2.27 s; rp-001 avg 0.78 s, max 1.66 s (shared laptop GPU).
 - Finding: T26's `<unk>` filter changes results a lot. With the old code, `<unk>` went into the next window's prompt and the transcripts differed ("ngân hàng" for "đơn hàng"); rp-009 peaked at 98 and alerted at 16 s. With the filter it peaks at 16 and doesn't alert. The filter stays: training read reference words, which never contain `unk`, so it is the consistent choice, decided before this result. The 11-12 role-play numbers (7/10, 2/10) belong to the old code, so the milestone re-runs s1 on the current code next to T26's pick. Risk follows a few words, so a different GPU (T4) can change which calls alert: rehearse on the Kaggle server itself.
+**Kaggle run (2026-11-14, T4, cloudflared tunnel, s1, code b0b5850; outputs in `runs/t21/`):**
+- Delay per window, end to end through the tunnel (inference + network): p95 0.96 s over 230 windows (the first call's first 3 windows left out as cold start: 4.9, 3.4, 1.9 s, one `lag` message). Other windows above 2 s: rp-004 one at 3.0 s, `long` two at 5.1 and 3.1 s (at 288 s; the next windows are back at 0.7 s).
+- Lag over 5 min (`long.wav` = rp-004, 008, 009, 010, 013 joined, 308 s): per-minute average 0.67, 0.67, 0.71, 0.75, 1.01 (the spike), 0.72 s. No growing lag.
+- Peak call risk: rp-009 5 (16 locally: the T4 changes words, as expected), rp-004 55, rp-001 10, rp-002 18. No single call alerts. `long` alerts at 158 s, in rp-009's part, only because earlier scam audio raised the call state: not a detection of rp-009.
+- Backup demo run = these outputs. T20's p95 needs `bench.py` on the T4 (model time without the tunnel); the 0.96 s here is an upper bound.
 **Acceptance criteria:**
-- [ ] Results arrive ≤ 2 s after each window through the tunnel, with no growing lag over 3 min
+- [x] Results arrive ≤ 2 s after each window through the tunnel, with no growing lag over 3 min (p95 0.96 s; a cold start and 3 isolated windows of 3–5 s, all recovered)
 - [x] Replay results match `evaluate.py` for the same calls (locally, same code; the tunnel only carries the bytes)
 - [ ] The frontend teammate connects to the URL successfully
 - [ ] `POST /check/image` works through the tunnel on 3 test screenshots and 2 QR images

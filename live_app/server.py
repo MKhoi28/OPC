@@ -17,7 +17,7 @@ from live_app.session import Registry, brief, new_session, process, summary
 from live_app.windows import Windower
 from scam_model.detector import Detector
 
-MAX_CALLS = 4
+MAX_CALLS = 3  # floor(2 s / T4 p95 0.63 s), T20 bench 2026-11-14
 MAX_CALL_S = 15 * 60
 MAX_FRAME_BYTES = 1 << 20  # ~11 s at 48 kHz; bigger frames would be windowed in one go
 
