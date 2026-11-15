@@ -283,6 +283,24 @@ Risk: every real voice in training is normal, so the model may learn "real voice
 **Files:** `scam_model/windows.py`, `scam_model/train.py`, `scam_model/net.py`, `scam_model/infer.py`, `scam_model/evaluate.py`, `notebooks/train.sh`, `tests/scam_model/`
 **Size:** S
 
+### T27: Role-play training calls + retrain (added 2026-11-15)
+**Description:** T26's fix: real-voice scams in training. 20 new calls from `tasks/recording-brief.md` (rp-021–040, 14 scam / 6 normal, `train`, speakers outside the 20 test calls), due 2026-11-16. Train the s1 recipe with them added, as `s3`.
+**Selection rule (fixed 2026-11-15, before any s3 number):** `is_val` holds out rp-021 (fake_police), rp-029 (relative_emergency), rp-032 (fake_telco), all scam, and rp-039 (normal). The demo switches to s3 only if (1) s3 alerts on at least as many of those 3 val scams as s1, and no more of rp-039, and (2) its synthetic val false alarms rise by at most 5 points over s1's 1.3%. Otherwise the demo stays on s1. The 20 test calls are scored once, after the pick, and reported as the real-voice test.
+**Runbook:**
+1. Recordings into `samples/` + one `labels.csv` row each (`split` = `train`). Drafts: `python -m data_gen.draft samples` (PhoWhisper-large, ~1.3× real time on the RTX 4060 including loading; lines start `??:` so the converter refuses them until fixed).
+2. Someone who was in each call fixes it by ear: `??` → caller/callee, words, `[hook]` tags (a scam call needs at least one).
+3. `python -m data_gen.roleplay --src samples --out data/roleplay`, then `python -m data_gen.check data/roleplay`: 0 problems, and no "test speakers also in train".
+4. Zip `data/roleplay` as `roleplay/` and upload as a new Kaggle dataset. Kaggle: bundle + `opc-synthesis` + the role-play dataset, `!PREV=/kaggle/input/<opc-4-2026 output> RUN=s3 bash $(find /kaggle/input -name train.sh)` ("Save Version"): only the new calls are cached; the reports cover synthetic and role-play val and test.
+5. Apply the rule, fill in the result here, and if s3 wins: `serve.sh` with `RUN=s3`, re-pick the demo calls on the T4.
+**Dry run (2026-11-15, scratch copy):** 2 fake train calls (copies of rp-010, rp-001) convert with the 20 test calls in 57 s, `check` 0 problems; a test speaker put in a train call is caught (`PROBLEM test speakers also in train: tuan`). `data_gen.draft` on a copy of rp-010: 22 lines in 85 s, turns split correctly at a 0.2 s pause; words close to the checked transcript, names sometimes wrong ("lý hùng kiệt").
+**Acceptance criteria:**
+- [ ] 20 calls in `samples/`, consent from every new speaker, `check` passes with no test speaker in train
+- [ ] `s3` trained; rule applied and the result recorded (switch or stay on s1)
+- [ ] Real-voice test on the 20 calls for the chosen model, scored once after the pick
+**Dependencies:** recordings (team)
+**Files:** `data_gen/draft.py`, `tests/data_gen/test_draft.py`
+**Size:** S (code) + recording and listening time
+
 ### ✅ Checkpoint C (human review)
 - [ ] Real-voice test: ≥ 80% scams alerted, ≤ 20% false alarms
 - [ ] Call-level WER reported (zero-shot for the demo, decision 19; ≤ 10% needs stage 2)
@@ -350,6 +368,8 @@ Risk: every real voice in training is normal, so the model may learn "real voice
 
 ## Phase 3b: Message and QR check (added 2026-10-29; CPU only, parallel with Phase 2)
 
+**Cut for the Nov 21 demo (2026-11-15):** T24 and T25 are not built and the frontend plan dropped image check; both stay open for after the demo. The pitch mentions it as the roadmap, not as a feature.
+
 A subscriber reports a suspicious message or QR code to the operator as an image (a screenshot or a photo). The backend says what any QR code in it really does, reads the message text, and scores it. This is separate from the call model: off-the-shelf OCR, a small text classifier and link/QR rules, served by the same FastAPI server.
 
 ### T24: QR code + link check
@@ -408,7 +428,7 @@ A subscriber reports a suspicious message or QR code to the operator as an image
 **Acceptance criteria:**
 - [x] Results arrive ≤ 2 s after each window through the tunnel, with no growing lag over 3 min (p95 0.96 s; a cold start and 3 isolated windows of 3–5 s, all recovered)
 - [x] Replay results match `evaluate.py` for the same calls (locally, same code; the tunnel only carries the bytes)
-- [ ] The frontend teammate connects to the URL successfully
+- [ ] The frontend teammate connects to the URL successfully (2026-11-15: the frontend now has a server connection: `pre-frontend/`, operator console `admin.html` + subscriber app; checked from Node against the stub, a whole call through the real `client.ts`. Still to do: open it in a browser, then against the Kaggle URL)
 - [ ] `POST /check/image` works through the tunnel on 3 test screenshots and 2 QR images
 **Verification:** Manual: replay delay report + teammate confirmation
 **Dependencies:** T16, T20, T25, Checkpoint C
