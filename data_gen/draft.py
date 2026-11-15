@@ -88,7 +88,8 @@ def main() -> None:
             with torch.inference_mode():
                 ids_ = model.generate(feats.to(device, dtype), language="vi", task="transcribe")
             text = processor.batch_decode(ids_, skip_special_tokens=True)[0]
-            text = re.sub(r"\s+", " ", re.sub(r"<?\bunk\b>?", "", text)).strip()  # PhoWhisper's <unk>
+            # drop PhoWhisper's <unk>, as T26 does for live transcripts
+            text = re.sub(r"\s+", " ", re.sub(r"<?\bunk\b>?", "", text)).strip()
             if text:
                 lines.append(f"??: {text}")
         (args.src / f"{i}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
