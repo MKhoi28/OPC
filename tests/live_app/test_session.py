@@ -84,6 +84,9 @@ def test_summary_round_trips_through_json():
     # the silent window still advances the stub's index: risks 20, -, 60, 80, 100
     assert out["call_id"] == s.call_id and out["alert_at_s"] == 8.0
     assert out["max_call_risk"] == 100
+    assert out["duration_s"] == 10.0 and out["started_at"] > 1.7e9
+    # script lines 0, (silent skips 1), 2, 3, 0: police, transfer + urgency, secrecy, police again
+    assert out["hooks"] == ["authority_impersonation", "money_transfer", "urgency", "secrecy"]
     assert [w["status"] for w in out["windows"]] == ["ok", "silent", "ok", "ok", "ok"]
     assert "công an" in out["transcript"] and out["transcript"].count("  ") == 0
 
@@ -92,7 +95,8 @@ def test_empty_call_summary():
     s = new_session(StubDetector())
     assert summary(s) == {
         "type": "summary", "call_id": s.call_id, "caller": None, "callee": None, "active": True,
-        "max_call_risk": 0, "alert_at_s": None, "transcript": "", "windows": [],
+        "max_call_risk": 0, "alert_at_s": None, "started_at": s.started_at, "duration_s": 0.0,
+        "hooks": [], "transcript": "", "windows": [],
     }  # fmt: skip
 
 

@@ -183,22 +183,29 @@ def test_token_redacted_from_uvicorn_log():
 
 def test_call_list_metadata_and_caller_filter():
     c = client()
-    for caller in ("0900000001", "0900000002", "0900000001"):
+    for caller, callee in (("0900000001", "x"), ("0900000002", "y"), ("0900000001", "y")):
         with c.websocket_connect(URL) as ws:
-            ws.send_json({"type": "start", "sample_rate": 16_000, "caller": caller, "callee": "x"})
+            start = {"type": "start", "sample_rate": 16_000, "caller": caller, "callee": callee}
+            ws.send_json(start)
             ws.receive_json()
             send_audio(ws, tone(8.0))
             ws.send_json({"type": "stop"})
             summ = until(ws, "summary")[-1]
-            assert (summ["caller"], summ["callee"], summ["active"]) == (caller, "x", False)
+            assert (summ["caller"], summ["callee"], summ["active"]) == (caller, callee, False)
 
     rows = c.get("/calls?token=t").json()
     assert [r["caller"] for r in rows] == ["0900000001", "0900000002", "0900000001"]  # newest first
     assert rows[0] == {
-        "call_id": rows[0]["call_id"], "caller": "0900000001", "callee": "x", "active": False,
-        "max_call_risk": 80, "alert_at_s": 8.0,
+        "call_id": rows[0]["call_id"], "caller": "0900000001", "callee": "y", "active": False,
+        "max_call_risk": 80, "alert_at_s": 8.0, "started_at": rows[0]["started_at"],
+        "duration_s": 8.0, "hooks": rows[0]["hooks"],
     }  # fmt: skip
     assert len(c.get("/calls?token=t&caller=0900000001").json()) == 2
+    assert [r["caller"] for r in c.get("/calls?token=t&callee=y").json()] == [
+        "0900000001", "0900000002",
+    ]  # fmt: skip
+    assert len(c.get("/calls?token=t&caller=0900000001&callee=y").json()) == 1
+    assert c.get("/calls?token=t&callee=nobody").json() == []
     assert c.get("/calls?token=nope").status_code == 401
 
 

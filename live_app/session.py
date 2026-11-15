@@ -6,6 +6,7 @@ server.py only moves bytes and messages; everything a window turns into is decid
 from __future__ import annotations
 
 import secrets
+import time
 from collections import OrderedDict
 from dataclasses import asdict, dataclass, field, replace
 
@@ -29,6 +30,7 @@ class Session:
     windows: list[dict] = field(default_factory=list)  # window messages in order, for the summary
     alert_at: float | None = None
     call_risk: int = 0  # latest model value; silent and error windows repeat it
+    started_at: float = field(default_factory=time.time)  # unix seconds, for the phone's call log
 
 
 def new_session(
@@ -93,6 +95,10 @@ def brief(s: Session) -> dict:
         "active": s.active,
         "max_call_risk": max((w["call_risk"] for w in s.windows), default=0),
         "alert_at_s": s.alert_at,
+        "started_at": s.started_at,
+        "duration_s": s.windows[-1]["end_s"] if s.windows else 0.0,
+        # distinct hooks in order of first flag: the reasons a list can show without the summary
+        "hooks": list(dict.fromkeys(f["hook"] for w in s.windows for f in w.get("flags", []))),
     }
 
 

@@ -51,11 +51,18 @@ def create_app(
         return {"status": "ok", "model": model, "device": device, "window_s": window_s}
 
     @app.get("/calls")
-    def list_calls(token: str = "", caller: str | None = None) -> list[dict]:
-        """Recent calls, newest first (in memory, last 50); `caller` filters to one number."""
+    def list_calls(
+        token: str = "", caller: str | None = None, callee: str | None = None
+    ) -> list[dict]:
+        """Recent calls, newest first (in memory, last 50); `caller` and `callee` filter by number
+        (callee: the subscriber's phone sees only its own calls)."""
         if not token_ok(token):
             raise HTTPException(401, "bad token")
-        return [brief(s) for s in registry.recent() if caller is None or s.caller == caller]
+        return [
+            brief(s)
+            for s in registry.recent()
+            if (caller is None or s.caller == caller) and (callee is None or s.callee == callee)
+        ]
 
     @app.get("/calls/{call_id}")
     def get_call(call_id: str, token: str = "") -> dict:

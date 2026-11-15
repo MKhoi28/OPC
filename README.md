@@ -17,7 +17,7 @@ python -m live_app --stub --port 8000
 
 - Health check: http://127.0.0.1:8000/health; HTTP docs: http://127.0.0.1:8000/docs
 - WebSocket: `ws://127.0.0.1:8000/ws/call?token=dev`
-- Allowed browser origin: `http://localhost:5173` (set `ALLOWED_ORIGINS` to a comma-separated list for others)
+- Allowed browser origins: `http://localhost:1420` (TraceOn-Frontend dev), `http://tauri.localhost`, `tauri://localhost` (the Tauri app) (set `ALLOWED_ORIGINS` to a comma-separated list for others)
 
 To see a call end to end, stream an audio file of your own (m4a, mp3, wav, …; 10 s or more so the stub's alert shows; needs `ffmpeg` on PATH) in a second terminal. It prints each window, the alert, the summary, and the delay per window:
 

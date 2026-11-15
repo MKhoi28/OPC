@@ -39,7 +39,7 @@ Server → client (text JSON):
 {"type":"error","message":"bad token"}                // then the socket closes
 ```
 
-**`GET /calls?token=...[&caller=...]`** → recent calls, newest first: `[{"call_id","caller","callee","active","max_call_risk","alert_at_s"}, ...]`; `caller` filters to one number.
+**`GET /calls?token=...[&caller=...][&callee=...]`** → recent calls, newest first: `[{"call_id","caller","callee","active","max_call_risk","alert_at_s","started_at","duration_s","hooks"}, ...]` (`started_at` unix seconds; `duration_s` audio analysed so far; `hooks` the distinct flagged hooks in order of first flag); `caller` filters to one number's outgoing calls (operator console), `callee` to one subscriber's incoming calls (the phone app polls with its own number); both together must both match.
 
 **`GET /calls/{call_id}?token=...`** → the `summary` JSON (also for a call still running: `active` is true). Calls are kept in memory only; the most recent 50 are retained. Persistence (a database) is out of scope for the prototype.
 

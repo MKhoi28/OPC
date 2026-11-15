@@ -16,6 +16,8 @@ import uvicorn
 from live_app.server import create_app
 from scam_model.detector import Detector, StubDetector
 
+# TraceOn-Frontend: Vite dev (Tauri's fixed port 1420), the Tauri app on Android/Windows, iOS/macOS
+ORIGINS = "http://localhost:1420,http://tauri.localhost,tauri://localhost"
 TOKEN_IN_URL = re.compile(r"token=[^&\s\"]+")
 
 
@@ -46,7 +48,7 @@ def main() -> None:
     if token is None:
         ap.error("set API_TOKEN: --ckpt is the public deployment")  # never run it on "dev"
     origins = [
-        o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+        o.strip() for o in os.environ.get("ALLOWED_ORIGINS", ORIGINS).split(",")
     ]
 
     if args.stub:
