@@ -428,7 +428,8 @@ A subscriber reports a suspicious message or QR code to the operator as an image
 **Acceptance criteria:**
 - [x] Results arrive ≤ 2 s after each window through the tunnel, with no growing lag over 3 min (p95 0.96 s; a cold start and 3 isolated windows of 3–5 s, all recovered)
 - [x] Replay results match `evaluate.py` for the same calls (locally, same code; the tunnel only carries the bytes)
-- [ ] The frontend teammate connects to the URL successfully (2026-11-15: the frontend now has a server connection: `pre-frontend/`, operator console `admin.html` + subscriber app; checked from Node against the stub, a whole call through the real `client.ts`. both pages render correctly in a browser against the stub (checked by the user, 2026-11-15). Still to do: against the Kaggle URL)
+- [x] The frontend teammate connects to the URL successfully (2026-11-15, end to end with s1 on the Kaggle T4: console streams rp-010, a real phone turns red. Earlier: the frontend now has a server connection: `pre-frontend/`, operator console `admin.html` + subscriber app; checked from Node against the stub, a whole call through the real `client.ts`. both pages render correctly in a browser against the stub (checked by the user, 2026-11-15). Still to do: against the Kaggle URL)
+**Phone on Wi-Fi (demo setup, 2026-11-15):** `pnpm dev --host` in `pre-frontend/`, the phone opens `http://<laptop IP>:1420` on the same Wi-Fi, and that origin goes into `ALLOWED_ORIGINS` when starting `serve.sh` (the server refuses any page origin not listed: "Failed to fetch"). Settings are per browser: on the phone, menu → tap "TraceOn 0.1" 5 times. The laptop IP changes with the network: re-check it at the venue.
 - [ ] `POST /check/image` works through the tunnel on 3 test screenshots and 2 QR images
 **Verification:** Manual: replay delay report + teammate confirmation
 **Dependencies:** T16, T20, T25, Checkpoint C
