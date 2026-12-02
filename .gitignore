@@ -14,3 +14,6 @@ samples/
 *.mp3
 *.safetensors
 *.pt
+
+# Common Voice corpus, local only
+testdataset/

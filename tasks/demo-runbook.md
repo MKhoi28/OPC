@@ -1,4 +1,4 @@
-# Demo runbook (Nov 21)
+# Demo runbook
 
 The story, about 4 minutes: **the operator's console listens to a call → it flags the scam as it happens → the subscriber's phone warns them during the call → a human at the operator decides.** Then a normal call stays quiet.
 
@@ -42,7 +42,7 @@ Demo calls (s1 on the Kaggle T4, 2026-11-14; re-pick if T27 switches to s3):
 | Venue network blocks the tunnel | Laptop and phone on your phone's hotspot; redo steps 3–7. |
 | A demo scam does not alert | Say so plainly, then play rp-017. The model listens to the words, and a different word heard can change the result. |
 | The server is slow ("Máy chủ chậm") | It catches up within a few windows; keep talking. If it keeps growing, it's a cold start: finish, then play the call again. |
-| Kaggle down or out of quota | Play the backup screen recording (record it at the rehearsal, Nov 19–20). |
+| Kaggle down or out of quota | Play the backup screen recording (record it at the rehearsal). |
 | Nothing works | Stub mode, said out loud as a mock-up: `python -m live_app --stub` on the laptop, URL `http://<laptop IP>:8000`, token `dev`. It alerts at 8 s on any audio. Never present it as the real model. |
 
 ## After

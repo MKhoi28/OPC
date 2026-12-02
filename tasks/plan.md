@@ -1,9 +1,16 @@
 # Implementation Plan: Live Scam-Call Detector (backend)
 
+## Status (2026-12-02)
+The demo works end to end: `s1` on a Kaggle T4 behind a tunnel, the operator console and the subscriber app in `pre-frontend/` (T21; runbook in [demo-runbook.md](demo-runbook.md), claims in [pitch-numbers.md](pitch-numbers.md)). The presentation date is not set (decision 20), so the demo stays frozen and the time goes to:
+1. **T27:** the team records 20 role-play training calls (rp-021–040, [recording-brief.vi.md](recording-brief.vi.md)), then `s3` is trained and replaces `s1` only if it wins the fixed rule. This is the fix for the weak real-voice number (5/10 scams alerted, 2/10 false alarms).
+2. Open human checks: T8 and T23 timings by ear, T10 native-speaker rating, T23 transcripts by ear, the "verify" rows of the license table (T22).
+3. After that, if time allows: T18 stage 2 (transcript WER), T24/T25 message check.
+4. Before the presentation: rehearse on the Kaggle URL, record the backup video, check Kaggle quota.
+
 ## Overview
 Build the backend of a live scam-call detector:
 - **`data-gen`** produces the training data: 1000 synthetic calls plus real Vietnamese speech from public datasets (role-play is added later, when the team can record).
-- **`model`** is one PhoWhisper network that, every 2 s, outputs the transcript, per-word hook tags, and a call-level risk. For the Nov 21 deadline, the backbone stays frozen and only the heads train (decision 19).
+- **`model`** is one PhoWhisper network that, every 2 s, outputs the transcript, per-word hook tags, and a call-level risk. For the demo, the backbone stays frozen and only the heads train (decision 19).
 - **`live-app`** is a FastAPI WebSocket service on Kaggle that streams results to the frontend your teammate builds.
 - **`msg-check`** (added 2026-10-29) checks images a subscriber reports: QR codes (what they really do, risky links) and message screenshots (OCR → scam risk). CPU only, served by the same server.
 
@@ -15,7 +22,7 @@ Specs: [SPEC.md](../SPEC.md), [SPEC-data-gen.md](../SPEC-data-gen.md), [SPEC-mod
 - **One streaming path.** File mode is the frontend streaming a file at play speed over the same WebSocket as the mic, so the backend has no separate upload path and playback stays in sync for free.
 - **Kaggle for everything heavy.** TTS rendering, training (resumable, because of the 12 h session cap), and the demo server behind a `cloudflared` tunnel.
 - **Real-speech share is a sampling weight** (≤ 40% of training windows), so public data now and role-play later slot in without code changes.
-- **Deadline 2026-11-21 (decision 19):** stage 2 (T18) is cut. The frozen backbone's outputs are cached once on Kaggle, so T17 trains the heads in minutes instead of paying a full 30 s encoder pass per window per epoch.
+- **Deadline 2026-11-21 (decision 19; date now open, decision 20):** stage 2 (T18) is cut. The frozen backbone's outputs are cached once on Kaggle, so T17 trains the heads in minutes instead of paying a full 30 s encoder pass per window per epoch.
 - **Interim test set:** VietMed `Tel` (WER on real phone audio) + held-out synthetic voices (scam detection). No public real-voice scam audio exists (T2), so real-voice scam accuracy waits for role-play: recordings arrive 2026-11-01 (T23), and their 20 test calls become the real-voice test set.
 
 ## Dependency Graph
@@ -33,7 +40,7 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
                                                                       │
                                                             CHECKPOINT B (human)
                                                                       ▼
-                 T11 net ── T12 train windows ── T17 stage 1 (cached features)   [T18 stage 2: after Nov 21]
+                 T11 net ── T12 train windows ── T17 stage 1 (cached features)   [T18 stage 2: after the demo]
                                                                       │
                                                     T19 evaluate ── T20 real Detector + bench
                                                                       │
@@ -58,22 +65,24 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 - [x] T5: Script generation + validation
 - [x] T6: Phrase-by-phrase TTS rendering → audio.wav + meta.json
 - [x] T7: Phone-line augmentation
-- [ ] T8: Word-level forced alignment (code done; real-model run and ear check in the T10 test run)
+- [ ] T8: Word-level forced alignment (done and used for training; open: 10 calls checked by ear)
 - [x] T9: Public real-speech converter + dataset check
-- [ ] T10: Bulk run on Kaggle (1000 calls) + native-speaker review
-- [ ] T23: Role-play recordings (you, by 2026-11-01: 20 test calls + extras for training) + `roleplay.py` converter
+- [ ] T10: Bulk run on Kaggle (1000 calls) + native-speaker review (1000 calls rendered and used for training; open: 20 calls rated by a native speaker)
+- [ ] T23: Role-play recordings + `roleplay.py` converter (20 test calls converted; open: transcripts and timings checked by ear; the training calls moved to T27)
 
 **Checkpoint B:** `check` passes on synthetic and real data; test splits are speaker-disjoint; ≥ 16/20 synthetic calls rated acceptable.
 
 ### Phase 2: Model
 - [x] T11: ScamWhisper network (tiny-config tests + overfit test)
 - [x] T12: Training windows, targets, and real-speech sampler
-- [ ] T17: Stage 1 training (heads only) on Kaggle: cache backbone outputs once, train heads on the cache
-- [ ] ~~T18: Stage 2 training (LoRA joint) on Kaggle~~ cut for the Nov 21 deadline (decision 19); after the demo
-- [ ] T19: Evaluation script + report
-- [ ] T20: Real `Detector.load/analyze` + latency bench
+- [x] T17: Stage 1 training (heads only) on Kaggle: cache backbone outputs once, train heads on the cache (`s1`, best at step 700)
+- [ ] ~~T18: Stage 2 training (LoRA joint) on Kaggle~~ cut for the demo (decision 19); after T27
+- [x] T19: Evaluation script + report
+- [x] T20: Real `Detector.load/analyze` + latency bench (p95 0.63 s on a T4, 0.03 s over the 0.6 s budget; 3 calls per T4)
+- [x] T26: Real-voice false alarms (VietMed as normal calls: `s2`, `s2-words` lost real-voice scams; demo stays on `s1`)
+- [ ] T27: Role-play training calls + retrain as `s3` (waiting on the team's recordings)
 
-**Checkpoint C:** real-voice test ≥ 80% scams alerted, ≤ 20% false alarms; WER reported (zero-shot; ≤ 10% needs stage 2, after the demo); ≤ 0.6 s per window on T4. Human review before deploying.
+**Checkpoint C (not met: `s1` alerts 5/10 role-play scams, 2/10 false alarms; T27 is the fix):** real-voice test ≥ 80% scams alerted, ≤ 20% false alarms; WER reported (zero-shot; ≤ 10% needs stage 2, after the demo); ≤ 0.6 s per window on T4. Human review before deploying.
 
 ### Phase 3a: Backend service (built against `StubDetector`, parallel with Phases 1–2)
 - [x] T13: Streaming windowing (PCM16 → 16 kHz → 2 s windows, silence)
@@ -83,15 +92,15 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 
 **Checkpoint 3a:** `python -m live_app --stub` passes all API tests. Hand the stub URL and the SPEC-live-app API section to the frontend teammate.
 
-### Phase 3b: Message and QR check (added 2026-10-29; CPU only, parallel with Phase 2)
+### Phase 3b: Message and QR check (added 2026-10-29; not built, cut from the demo 2026-11-15)
 - [ ] T24: QR code + link check (`msg_check/`, `SPEC-msg-check.md`, `POST /check/image`)
 - [ ] T25: Message screenshot OCR + text risk
 
 **Checkpoint 3b:** team test images: every QR decoded; ≥ 80% scam screenshots alerted, ≤ 20% false alarms. Hand the `/check/image` contract to the frontend teammate.
 
 ### Phase 3c: Deploy
-- [ ] T21: Kaggle serve notebook + cloudflared tunnel + end-to-end run on real-voice test samples
-- [ ] T22: Commercial-readiness license plan (B2B pitch)
+- [x] T21: Kaggle serve notebook + cloudflared tunnel + end-to-end run on real-voice test samples (console + real phone, 2026-11-15; `/check/image` part cut with T24/T25)
+- [x] T22: Commercial-readiness license plan (B2B pitch) (SPEC.md table; open: rows marked "verify")
 
 **Checkpoint D (complete):** all success criteria in the five specs are met; the frontend teammate is connected to the real model.
 
@@ -106,8 +115,8 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
 |---|---|---|
-| ≤ 10% WER not reachable on 2 s conversational phone audio | Med | Decided: continue with best result. T2 baseline: medium 15.4% on 2 s windows vs 10.9% on whole utterances. **Accepted for the Nov 21 demo** (decision 19: no fine-tuning, so ~15%); stage 2 afterwards |
-| Frozen backbone misses the 80/20 detection targets on real voices | High | Stage 1 sees role-play train calls; if T19 misses, the report says so at Checkpoint C and the team decides (no time for stage 2 before Nov 21) |
+| ≤ 10% WER not reachable on 2 s conversational phone audio | Med | Decided: continue with best result. T2 baseline: medium 15.4% on 2 s windows vs 10.9% on whole utterances. **Accepted for the demo** (decision 19: no fine-tuning, so ~15%); stage 2 afterwards |
+| Frozen backbone misses the 80/20 detection targets on real voices | High | **Happened (T19, T26):** 5/10 scams, 2/10 false alarms. Fix: role-play scam calls in training (T27); the pitch uses the careful wording in pitch-numbers.md |
 | Kaggle GPU quota (~30 h/week): render (T10) and feature cache (T17) both in week 2, estimated ~5–7 h each | Med | Both resumable; T10's `--limit 2` run and T17's first 100 windows measure the real time before the full runs |
 | ~~Trimmed 2 s encoder hurts accuracy~~ **Happened (T2):** 304% WER zero-shot | High | Encoder input stays padded to 30 s |
 | Padded 30 s input makes each training window a full encoder pass | Med | Stage 1 pays it once: backbone outputs are cached (~10 GB estimated at fp16; if too big for Kaggle's disk, cache every other window) |
@@ -122,7 +131,7 @@ T1 skeleton ──┬── T2 backbone spike (public real speech) ────�
 | Message check takes time from the call model | Med | CPU only, no GPU training; built in weeks 4–6 while Kaggle trains; PhoBERT upgrade only if the simple classifier misses |
 | vietkemmai text or OCR mistakes don't match real SMS/Zalo screenshots | Med | Measured on the team's screenshots (T25); OCR spike first; if it misses, add Gemini-written messages after T10's scripts are done |
 
-## Calendar (deadline 2026-11-21, decision 19; replanned 2026-10-29)
+## Calendar (history: the plan for the 2026-11-21 deadline, replanned 2026-10-29; the date is now open, see Status)
 Done by Oct 29: T1–T9, T13–T16.
 
 | Dates | Tasks (Kaggle / human items in bold) | Gate |
@@ -136,4 +145,5 @@ Done by Oct 29: T1–T9, T13–T16.
 | Nov 19 – Nov 21 | buffer | **Deadline** |
 
 ## Open Questions
-None blocking. (Role-play: recorded by 2026-11-01, T23. Deadline: 2026-11-21, decision 19. WER: zero-shot for the demo.)
+- Presentation date (team): not set yet; the pre-presentation steps in Status wait for it.
+- Network/graph analysis (SPEC.md open question): simulated demo or pitch-only.

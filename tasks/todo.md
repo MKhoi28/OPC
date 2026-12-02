@@ -284,7 +284,7 @@ Risk: every real voice in training is normal, so the model may learn "real voice
 **Size:** S
 
 ### T27: Role-play training calls + retrain (added 2026-11-15)
-**Description:** T26's fix: real-voice scams in training. 20 new calls from `tasks/recording-brief.md` (rp-021–040, 14 scam / 6 normal, `train`, speakers outside the 20 test calls), due 2026-11-16. Train the s1 recipe with them added, as `s3`.
+**Description:** T26's fix: real-voice scams in training. 20 new calls from `tasks/recording-brief.md` (rp-021–040, 14 scam / 6 normal, `train`, speakers outside the 20 test calls). Originally due 2026-11-16; the team is recording them now (2026-12-02). Train the s1 recipe with them added, as `s3`.
 **Selection rule (fixed 2026-11-15, before any s3 number):** `is_val` holds out rp-021 (fake_police), rp-029 (relative_emergency), rp-032 (fake_telco), all scam, and rp-039 (normal). The demo switches to s3 only if (1) s3 alerts on at least as many of those 3 val scams as s1, and no more of rp-039, and (2) its synthetic val false alarms rise by at most 5 points over s1's 1.3%. Otherwise the demo stays on s1. The 20 test calls are scored once, after the pick, and reported as the real-voice test.
 **Runbook:**
 1. Recordings into `samples/` + one `labels.csv` row each (`split` = `train`). Drafts: `python -m data_gen.draft samples` (PhoWhisper-large, ~1.3× real time on the RTX 4060 including loading; lines start `??:` so the converter refuses them until fixed).

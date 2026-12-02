@@ -36,6 +36,6 @@ Why the real-voice number is low, if asked: the model has heard real voices only
 ## Don't claim
 - **An accuracy percentage on real calls.** We have no independent real-voice test.
 - **Deepfake or voice-clone detection.** Not built.
-- **Message or QR checks.** Cut for Nov 21; roadmap only.
+- **Message or QR checks.** Not built; roadmap only.
 - **Blocking numbers, or reporting to the operator.** The buttons are UI-only.
 - **Speaker identity or "the voice matches a profile".** Not built.

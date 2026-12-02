@@ -37,6 +37,7 @@ One model listens to a call in 2 s windows and, in a **single forward pass**, wr
 | 17 | **Role-play recordings by 2026-11-01** (T23): 20 speaker-disjoint test calls (10 scam, 10 normal) become the real-voice test set; extra calls go to training. Every speaker consents | 2026-10-27 |
 | 18 | Scope widened (teammates): also check **message screenshots (OCR)** and **QR codes** that subscribers report as images. Separate from the call model (CPU, off-the-shelf OCR + a small text classifier + link/QR rules), same server: `POST /check/image` (module `msg-check`, T24, T25) | 2026-10-29 |
 | 19 | **Deadline moved to 2026-11-21** (app finished; buffer Nov 19–21). To fit: stage 2 (LoRA, T18) is cut, so the backbone stays frozen and the transcript is zero-shot PhoWhisper-medium (~15% WER on phone windows, T2); the heads train on backbone outputs cached once (SPEC-model). Detection targets (decision 5) unchanged | 2026-10-29 |
+| 20 | **Presentation date open** (the Nov 21 date no longer applies). The demo is ready on `s1` and stays frozen; improvements (T27 role-play training calls → `s3`, then stage 2 and message check) replace it only if they win under their fixed selection rules | 2026-12-02 |
 
 **Open question (team):** the first meeting also lists **network/graph analysis** (e.g. one number making many outbound calls), which no spec covers yet. Options: a simulated demo on fake call records, or pitch-only. In the pitch it is the scale story: cheap graph signals pick the suspicious calls, the audio model confirms them.
 
@@ -77,7 +78,7 @@ What the operator would ship, and what has to change first. "Verify" means the l
 | Python stack: torch, numpy, scipy, soundfile, uvicorn, websockets (BSD-3); transformers, peft, datasets, safetensors, jiwer, google-genai (Apache 2.0); fastapi (MIT) | Training and serving | Permissive (verify versions in the final build) | Yes | — |
 | ffmpeg | Decodes files in the replay client and data converters only; not in the server | LGPL or GPL, depending on the build | Yes if not shipped; the operator's audio feed sends PCM | Ship none, or an LGPL build |
 | Kaggle + cloudflared quick tunnel | Demo hosting only | Kaggle terms; cloudflared Apache 2.0 (quick tunnels are for testing, no SLA) | Demo only | Operator's own GPU servers inside their network; no tunnel |
-| Message check (T24 QR, T25 OCR) | Not shipped for Nov 21 | ChongLuaDao blocklist CC0; OCR engine not chosen | — | Check the OCR engine's license when T25 resumes |
+| Message check (T24 QR, T25 OCR) | Not built; not in the demo | ChongLuaDao blocklist CC0; OCR engine not chosen | — | Check the OCR engine's license when T25 resumes |
 
 **Summary for the pitch:** the runtime stack (PhoWhisper, FastAPI, torch) is commercially clean. Two training-time inputs are non-commercial (MMS timings, scamtext style examples); both have a named permissive replacement, after which the model is retrained once. The demo hosting is replaced by the operator's own servers.
 
