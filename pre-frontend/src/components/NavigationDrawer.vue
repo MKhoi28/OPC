@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import {
   X,
-  ShieldAlert,
   ShieldCheck,
-  Settings,
   HelpCircle,
   Info,
-  Sparkles,
+  ArrowLeft,
 } from "lucide-vue-next";
 import { ref } from "vue";
 import { health, settings } from "../api/client";
@@ -32,30 +30,28 @@ const emit = defineEmits<{
   (e: "close"): void;
 }>();
 
+const activePage = ref<null | "guide" | "privacy" | "about">(null);
+
+function closeAll() {
+  activePage.value = null;
+  emit("close");
+}
+
 const menuItems = [
   {
-    icon: Settings,
-    title: "Cài đặt",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Danh bạ tin cậy",
-  },
-  {
-    icon: ShieldAlert,
-    title: "Danh sách chặn",
-  },
-  {
-    icon: Sparkles,
-    title: "Mô hình AI",
-  },
-  {
+    id: "guide" as const,
     icon: HelpCircle,
-    title: "Hướng dẫn",
+    title: "Hướng dẫn sử dụng",
   },
   {
+    id: "privacy" as const,
+    icon: ShieldCheck,
+    title: "Quyền riêng tư",
+  },
+  {
+    id: "about" as const,
     icon: Info,
-    title: "Giới thiệu",
+    title: "Giới thiệu TraceOn",
   },
 ];
 </script>
@@ -75,10 +71,20 @@ const menuItems = [
       :class="open ? 'translate-x-0' : '-translate-x-full'"
     >
       <!-- Top Bar with Safe-Area Padding & Close Button -->
-      <div class="pt-[calc(env(safe-area-inset-top,16px)+16px)] px-5 pb-2 flex justify-end items-center">
+      <div class="pt-[calc(env(safe-area-inset-top,16px)+16px)] px-5 pb-2 flex justify-between items-center">
+        <button
+          v-if="activePage"
+          type="button"
+          @click="activePage = null"
+          class="p-2 -ml-1 rounded-xl text-gray-600 hover:bg-gray-100 cursor-pointer"
+          aria-label="Quay lại menu"
+        >
+          <ArrowLeft class="w-5 h-5" />
+        </button>
+        <div v-else />
         <button
           type="button"
-          @click="emit('close')"
+          @click="closeAll"
           class="p-2 -mr-1 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 active:bg-gray-200 transition-colors cursor-pointer"
           aria-label="Đóng menu"
         >
@@ -86,13 +92,32 @@ const menuItems = [
         </button>
       </div>
 
+      <!-- Menu Detail Subpage -->
+      <div v-if="activePage" class="flex-1 overflow-y-auto px-6 py-3 space-y-3 text-sm text-gray-600 leading-relaxed">
+        <template v-if="activePage === 'guide'">
+          <h3 class="text-base font-bold text-gray-900">Hướng dẫn sử dụng</h3>
+          <p>1. Bật công tắc lớn ở màn hình chính để đồng ý cho TraceOn phân tích cuộc gọi đến.</p>
+          <p>2. Khi phát hiện dấu hiệu lừa đảo (mạo danh cơ quan, đòi mã OTP, yêu cầu chuyển tiền), màn hình sẽ rung và bật cảnh báo đỏ ngay trong cuộc gọi.</p>
+          <p>3. Chạm vào từng cuộc gọi trong danh sách bên dưới để xem chi tiết mức rủi ro và nội dung đã phân tích.</p>
+        </template>
+        <template v-else-if="activePage === 'privacy'">
+          <h3 class="text-base font-bold text-gray-900">Quyền riêng tư (Opt-in)</h3>
+          <p>TraceOn chỉ phân tích cuộc gọi khi bạn bật đồng ý. Âm thanh được xử lý theo từng đoạn 2 giây bởi hệ thống của nhà mạng và không lưu trữ bản ghi âm trên máy.</p>
+          <p>TraceOn không bao giờ tự động chặn hay ngắt cuộc gọi của bạn.</p>
+        </template>
+        <template v-else>
+          <h3 class="text-base font-bold text-gray-900">Giới thiệu TraceOn</h3>
+          <p>Giải pháp phát hiện cuộc gọi lừa đảo theo thời gian thực dành cho nhà mạng viễn thông (B2B) và thuê bao tại Việt Nam.</p>
+        </template>
+      </div>
+
       <!-- Menu Items List -->
-      <div class="flex-1 overflow-y-auto px-4 py-2 space-y-1">
+      <div v-else class="flex-1 overflow-y-auto px-4 py-2 space-y-1">
         <button
           v-for="item in menuItems"
-          :key="item.title"
+          :key="item.id"
           type="button"
-          @click="emit('close')"
+          @click="activePage = item.id"
           class="w-full flex items-center space-x-4 px-4 py-3.5 rounded-2xl hover:bg-gray-100/70 active:bg-gray-200 text-left transition-colors cursor-pointer group"
         >
           <component

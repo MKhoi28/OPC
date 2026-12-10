@@ -6,9 +6,9 @@ import CallBottomSheet from "./components/CallBottomSheet.vue";
 import NavigationDrawer from "./components/NavigationDrawer.vue";
 import DialProfileView from "./components/DialProfileView.vue";
 import LiveWarning from "./components/LiveWarning.vue";
-import { listCalls, settings } from "./api/client";
+import { getCall, listCalls, settings } from "./api/client";
 import { reasons, toCallLog, toDialProfile } from "./api/mapping";
-import type { CallRow } from "./api/types";
+import type { CallRow, CallSummary } from "./api/types";
 import type { CallLog, DialProfile } from "./types/call";
 
 const POLL_MS = 2000; // the server sends a result every 2 s window
@@ -27,6 +27,7 @@ const offline = ref(false);
 
 const callLogs = computed<CallLog[]>(() => (isProtectionActive.value ? rows.value.map(toCallLog) : []));
 const activeDialProfile = ref<DialProfile | null>(null);
+const selectedSummary = ref<CallSummary | null>(null);
 
 // A call to this phone that is still going and has alerted: warn now, once per call.
 const dismissed = ref(new Set<string>());
@@ -64,12 +65,19 @@ function closeDrawer() {
   isDrawerOpen.value = false;
 }
 
-function handleSelectCall(call: CallLog) {
+async function handleSelectCall(call: CallLog) {
   activeDialProfile.value = toDialProfile(call.caller, rows.value);
+  selectedSummary.value = null;
+  try {
+    selectedSummary.value = await getCall(call.id);
+  } catch {
+    /* keep summary from CallRow if offline */
+  }
 }
 
 function handleBackToMainMenu() {
   activeDialProfile.value = null;
+  selectedSummary.value = null;
 }
 
 function dismissWarning() {
@@ -87,6 +95,7 @@ function dismissWarning() {
       <DialProfileView
         v-if="activeDialProfile"
         :profile="activeDialProfile"
+        :summary="selectedSummary"
         @back="handleBackToMainMenu"
       />
 

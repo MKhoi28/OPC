@@ -1,13 +1,5 @@
 export type CallStatus = "safe" | "warning" | "unanalyzed";
 
-export interface AudioAnalysis {
-  voiceType: string;
-  deepfakeScore: number; // 0 - 100
-  acousticTraits?: string[];
-  backgroundNoise?: string;
-  transcriptionSnippet?: string;
-}
-
 export interface PastCallRecord {
   id: string;
   timestamp: string;
@@ -19,18 +11,14 @@ export interface PastCallRecord {
   category?: string;
   summary: string;
   reasons: string[];
-  audioAnalysis?: AudioAnalysis;
 }
 
 export interface DialProfile {
   caller: string;
   contactName?: string;
   formattedNumber?: string;
-  carrier?: string;
-  location?: string;
   isBlocked: boolean;
   isContact: boolean;
-  communityReportsCount?: number;
   overallStatus: CallStatus;
   overallRiskScore: number; // 0 - 100
   conclusionTitle: string;

@@ -15,6 +15,21 @@ export const HOOK_LABELS: Record<Hook, string> = {
 
 export const reasons = (hooks: Hook[]) => hooks.map((h) => HOOK_LABELS[h]).filter(Boolean);
 
+function queueTier(r: CallRow): number {
+  if (r.active && r.alert_at_s !== null) return 0;
+  if (r.active) return 1;
+  if (r.alert_at_s !== null || r.max_call_risk >= 75) return 2;
+  return 3;
+}
+
+/** Pin active/alerted/high-risk calls first, then newest first. */
+export function sortCallsForQueue(rows: CallRow[]): CallRow[] {
+  return [...rows].sort((a, b) => {
+    const tierDiff = queueTier(a) - queueTier(b);
+    return tierDiff !== 0 ? tierDiff : b.started_at - a.started_at;
+  });
+}
+
 export function formatDuration(s: number): string {
   const m = Math.floor(s / 60);
   const sec = Math.round(s % 60);

@@ -56,3 +56,70 @@ export type ServerMsg =
   | { type: "lag"; behind_s: number }
   | CallSummary
   | { type: "error"; message: string };
+
+export interface HealthResponse {
+  status: string;
+  model: string;
+  device: string;
+  window_s?: number;
+}
+
+// --- Message & QR Check (SPEC-msg-check.md) ---
+
+export type ImageFlagCode =
+  | "blocklisted"
+  | "app_download"
+  | "vietqr_bad_checksum"
+  | "scam_text"
+  | "brand_mismatch"
+  | "shortener"
+  | "ip_host"
+  | "punycode"
+  | (string & {});
+
+export interface ImageFlag {
+  code: ImageFlagCode;
+  message: string;
+  alert: boolean;
+}
+
+export interface LinkCheck {
+  url: string;
+  host: string;
+  flags: ImageFlag[];
+  alert: boolean;
+}
+
+export interface VietQrInfo {
+  bank: string;
+  bin: string;
+  account: string;
+  name: string | null;
+  amount: number | null;
+  currency: string;
+  note: string | null;
+  checksum_ok: boolean;
+}
+
+export interface QrCodeResult {
+  type: "link" | "vietqr" | "other";
+  data: string;
+  link: LinkCheck | null;
+  vietqr: VietQrInfo | null;
+  flags: ImageFlag[];
+  alert: boolean;
+}
+
+export interface ImageReason {
+  phrase: string;
+  score: number;
+}
+
+export interface ImageCheckResponse {
+  alert: boolean;
+  qr_codes: QrCodeResult[];
+  text: string | null;
+  text_risk: number | null;
+  reasons: ImageReason[];
+  links: LinkCheck[];
+}

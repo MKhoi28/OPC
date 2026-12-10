@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { toPcm16 } from "./audio.ts";
-import { formatDuration, highlight, toCallLog, toDialProfile } from "./mapping.ts";
+import { formatDuration, highlight, sortCallsForQueue, toCallLog, toDialProfile } from "./mapping.ts";
 import type { CallRow } from "./types.ts";
 
 const row = (over: Partial<CallRow> = {}): CallRow => ({
@@ -46,4 +46,16 @@ test("highlight splits around flags and skips missing or overlapping ones", () =
 
 test("PCM16 conversion clips and scales", () => {
   assert.deepEqual([...toPcm16(new Float32Array([0, 1, -1, 2, -2, 0.5]))], [0, 32767, -32768, 32767, -32768, 16384]);
+});
+
+test("sortCallsForQueue pins active alerted, active, then high-risk calls", () => {
+  const safeNew = row({ call_id: "safe-new", started_at: 300, max_call_risk: 10 });
+  const highRisk = row({ call_id: "high", started_at: 100, max_call_risk: 80, alert_at_s: 6 });
+  const activeSafe = row({ call_id: "act-safe", started_at: 200, active: true, max_call_risk: 20 });
+  const activeAlert = row({ call_id: "act-alert", started_at: 50, active: true, max_call_risk: 85, alert_at_s: 4 });
+  const sorted = sortCallsForQueue([safeNew, highRisk, activeSafe, activeAlert]);
+  assert.deepEqual(
+    sorted.map((r) => r.call_id),
+    ["act-alert", "act-safe", "high", "safe-new"],
+  );
 });
