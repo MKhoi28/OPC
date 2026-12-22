@@ -1,10 +1,10 @@
 # Implementation Plan: Live Scam-Call Detector (backend)
 
-## Status (2026-12-02)
+## Status (2026-12-22)
 The demo works end to end: `s1` on a Kaggle T4 behind a tunnel, the operator console and the subscriber app in `pre-frontend/` (T21; runbook in [demo-runbook.md](demo-runbook.md), claims in [pitch-numbers.md](pitch-numbers.md)). The presentation date is not set (decision 20), so the demo stays frozen and the time goes to:
-1. **T27:** the team records 20 role-play training calls (rp-021–040, [recording-brief.vi.md](recording-brief.vi.md)), then `s3` is trained and replaces `s1` only if it wins the fixed rule. This is the fix for the weak real-voice number (5/10 scams alerted, 2/10 false alarms).
+1. ~~**T27**~~ (dropped 2026-12-22, decision 21: no new recordings, so the number below stays): the team records 20 role-play training calls (rp-021–040, [recording-brief.vi.md](recording-brief.vi.md)), then `s3` is trained and replaces `s1` only if it wins the fixed rule. This is the fix for the weak real-voice number (5/10 scams alerted, 2/10 false alarms).
 2. Open human checks: T8 and T23 timings by ear, T10 native-speaker rating, T23 transcripts by ear, the "verify" rows of the license table (T22).
-3. After that, if time allows: T18 stage 2 (transcript WER). T24/T25 message check: built 2026-12-22, needs the team's test images.
+3. Now (2026-12-22, decision 21): T18 as transcript-only fine-tuning, with YouTube conversations as the real speech. T27 is dropped: no new recordings. Plan: [SPEC-sprint-dec25.md](../SPEC-sprint-dec25.md). T24/T25 message check: built 2026-12-22, needs the team's test images.
 4. Before the presentation: rehearse on the Kaggle URL, record the backup video, check Kaggle quota.
 
 ## Overview

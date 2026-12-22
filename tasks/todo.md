@@ -222,6 +222,14 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Size:** M
 
 ### T18: Stage 2 training (LoRA joint): cut for the Nov 21 deadline (decision 19), after the demo
+**Update (2026-12-22, decision 21): transcript-only fine-tuning, code done.** `scam_model/finetune.py` (LoRA r = 16 on the decoder's and the top 4 encoder layers' attention), `data_gen/youtube.py` (VietSuperSpeech clips PhoWhisper agrees with within 15% WER; 68% of the clips of the first 12 videos passed), `notebooks/finetune.sh` (data, training and WER report in one Kaggle job), `train.py --backbone`. Two problems found on the real model:
+- 16 windows at once need about 14 GB: a batch now goes through in groups of 4 (4.9 GB).
+- `targets()` as labels trained the text format, not the words: WER went from 9.6% to 17.6% in 50 steps (1 min of VietMed_009). Labels now follow PhoWhisper's own format, and the loss starts at 0.55 instead of 2.0.
+
+**Pilot (2026-12-22, RTX 4060, 700 steps in 48 min, VietMed + 60 YouTube calls, no synthetic):** WER on VietMed_009 15.4% → 10.5% through `evaluate.py`; on its first 10 min 14.2% → 10.8% (step 350) → 10.3% (step 700). VietMed_009 is medical phone speech like most of the training data, so other calls may gain less.
+
+The original plan (joint, with the hook and risk losses) stays below, not planned.
+
 **Description:** Add stage 2: LoRA on decoder attention and top encoder layers, plain-speech mix (Common Voice vi), all three losses. Run it on Kaggle.
 **Acceptance criteria:**
 - [ ] Val WER not worse than the untuned backbone; val risk/hook metrics improve over stage 1
@@ -284,6 +292,7 @@ Risk: every real voice in training is normal, so the model may learn "real voice
 **Size:** S
 
 ### T27: Role-play training calls + retrain (added 2026-11-15)
+**Dropped 2026-12-22 (decision 21):** no new recordings; detection stays at `s1`'s level.
 **Description:** T26's fix: real-voice scams in training. 20 new calls from `tasks/recording-brief.md` (rp-021–040, 14 scam / 6 normal, `train`, speakers outside the 20 test calls). Originally due 2026-11-16; the team is recording them now (2026-12-02). Train the s1 recipe with them added, as `s3`.
 **Selection rule (fixed 2026-11-15, before any s3 number):** `is_val` holds out rp-021 (fake_police), rp-029 (relative_emergency), rp-032 (fake_telco), all scam, and rp-039 (normal). The demo switches to s3 only if (1) s3 alerts on at least as many of those 3 val scams as s1, and no more of rp-039, and (2) its synthetic val false alarms rise by at most 5 points over s1's 1.3%. Otherwise the demo stays on s1. The 20 test calls are scored once, after the pick, and reported as the real-voice test.
 **Runbook:**

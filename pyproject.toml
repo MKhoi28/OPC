@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = ["numpy"]
 
 [project.optional-dependencies]
-data = ["google-genai", "soundfile", "scipy"]
+data = ["google-genai", "soundfile", "scipy", "requests", "jiwer"]
 train = ["torch", "transformers", "peft", "datasets", "safetensors", "jiwer"]
 app = ["fastapi", "uvicorn[standard]", "scipy", "websockets"]
 msg = ["opencv-python-headless>=4.8", "pillow", "scikit-learn", "easyocr"]

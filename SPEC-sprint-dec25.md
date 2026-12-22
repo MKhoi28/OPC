@@ -1,6 +1,12 @@
 # Spec: sprint to Friday 2026-12-25
 
 **For:** BE (backend and model) and FE (frontend). **Runs:** Tue 22 Dec midday → Fri 25 Dec 18:00.
+
+> **Changed on Tue 22 Dec (this overrides the text below):**
+> - **One person does both roles.** FE's review (F1) and approval steps no longer apply.
+> - **No new recordings.** S1, B5 and `s3` are dropped, so objective 3 (better detection) is too: only real-voice scam calls could move it. Detection stays on `s1`. **Rule 3** decides whether `s4` (`s1`'s recipe on `asr1`) replaces it for a better transcript, with no new claim about detection.
+> - **Real speech for the fine-tuning comes from YouTube conversations instead** (`data_gen/youtube.py`), next to VietMed. B3 below is updated. These clips are never used to train detection: without scams among them, they would teach "real voice = safe" again (T26).
+> - The branch is `rebuild-tauri-app`, not `sprint-dec25`.
 **Module details stay in their own specs:** [SPEC-msg-check.md](SPEC-msg-check.md), [SPEC-live-app.md](SPEC-live-app.md), [SPEC-model.md](SPEC-model.md). This file says what to finish, who does it, by when, and how we decide it is good enough.
 
 ## Objective
@@ -61,17 +67,19 @@ For 2 and 3, the promise is a trained model and an honest comparison. A better n
 
 **B3. Fine-tune speech recognition → `asr1` (code Tue, training Tue night).** New file `scam_model/finetune.py`.
 - Trains LoRA (r = 16) on the decoder's attention and the top 4 encoder layers, with **transcript loss only**. Then merges it and saves a normal PhoWhisper folder, `asr1/backbone/`, with its processor.
-- Data: synthetic train calls and VietMed train, real speech at 40% of windows. Reuse `cut()` and `targets()` from `windows.py`; the transcript labels are already there.
-- Saves a checkpoint every 500 steps, resumes, and stops itself after 8 h. Every 500 steps it measures WER on the first 10 min of VietMed_009 and keeps the best.
-- [ ] Test with the tiny model: loss falls on 4 windows, resume works, and the merged model gives the same logits as the LoRA model.
-- [ ] A 200-step timing run before the long one.
-- [ ] WER of `asr1` on all of VietMed_009 and on synthetic val, through `evaluate.py`. For this, put a copy of `s1/best.pt` next to `backbone/` and read **only the WER**: those heads don't fit the new speech model.
+- Data: synthetic train calls, VietMed train, and YouTube conversations (`data_gen/youtube.py`, about 15 h). Real speech is **70%** of windows: the 40% cap protects the risk heads, which don't train here.
+- Labels are written as PhoWhisper writes: no space before the first word, a full stop at the end. `targets()` from `windows.py` has neither; with it, the first 50 steps made WER worse (9.6% → 17.6% on 1 min).
+- Saves a checkpoint every 500 steps, resumes, and stops itself after 5 h, so that the whole job (about 9 h) fits Kaggle's 12 h session. Every 500 steps it measures WER on the first 10 min of VietMed_009 and keeps the best.
+- [x] Test with the tiny model: loss falls on 4 windows, resume works, and the merged model gives the same logits as the LoRA model.
+- [x] Pilot on the laptop (RTX 4060, 48 min, 10 h of real speech, no synthetic calls): WER on all of VietMed_009 **15.4% → 10.5%** (`runs/asr-pilot`). The synthetic half of rule 1 is still open: that data is only on Kaggle.
+- [ ] A 200-step timing run before the long one: `finetune.sh 200`.
+- [ ] WER of `asr1` on all of VietMed_009 and on synthetic val: `finetune.sh` ends with it (`asr1/report-wer-val.md`). Read **only the WER**: it runs with `s1`'s heads, which don't fit the new speech model.
 
 **B4. Let the heads use the new speech model (Tue–Wed).**
-- [ ] `train.py --backbone <folder>` (default: today's PhoWhisper), with a **separate cache folder** per speech model. Old cached outputs are wrong for a new one.
-- [ ] `infer.py` uses `<run>/backbone/` when it exists, so `s1` still loads as before.
-- [ ] `fit()` trains only on calls listed under `--data`. Today it takes every file in the cache, so leftover VietMed calls would silently change the recipe.
-- [ ] `train.sh` passes these options and `HF_TOKEN`, installs `peft`, and copies `backbone/` into the run folder.
+- [x] `train.py --backbone <folder>` (default: today's PhoWhisper), with a **separate cache folder** per speech model. Old cached outputs are wrong for a new one.
+- [x] `infer.py` uses `<run>/backbone/` when it exists, so `s1` still loads as before.
+- [x] `fit()` trains only on calls listed under `--data`. Today it takes every file in the cache, so leftover VietMed calls would silently change the recipe.
+- [x] `train.sh` takes `ASR=asr1`, passes it on and copies `backbone/` into the run folder. `HF_TOKEN` comes from the notebook's environment (first cell in `finetune.sh`).
 
 **B5. Prepare the recordings (Wed evening).** Runbook: T27 in [tasks/todo.md](tasks/todo.md).
 - [ ] Drafts made with `python -m data_gen.draft samples`, then every call corrected by ear, best by someone who was in it (about 5 min per call; FE helps).

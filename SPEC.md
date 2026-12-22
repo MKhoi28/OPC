@@ -38,6 +38,7 @@ One model listens to a call in 2 s windows and, in a **single forward pass**, wr
 | 18 | Scope widened (teammates): also check **message screenshots (OCR)** and **QR codes** that subscribers report as images. Separate from the call model (CPU, off-the-shelf OCR + a small text classifier + link/QR rules), same server: `POST /check/image` (module `msg-check`, T24, T25) | 2026-10-29 |
 | 19 | **Deadline moved to 2026-11-21** (app finished; buffer Nov 19–21). To fit: stage 2 (LoRA, T18) is cut, so the backbone stays frozen and the transcript is zero-shot PhoWhisper-medium (~15% WER on phone windows, T2); the heads train on backbone outputs cached once (SPEC-model). Detection targets (decision 5) unchanged | 2026-10-29 |
 | 20 | **Presentation date open** (the Nov 21 date no longer applies). The demo is ready on `s1` and stays frozen; improvements (T27 role-play training calls → `s3`, then stage 2 and message check) replace it only if they win under their fixed selection rules | 2026-12-02 |
+| 21 | **Speech model fine-tuned on real conversations from YouTube** (VietSuperSpeech) and VietMed, transcript loss only. **No new role-play recordings**, so T27 and `s3` are dropped and detection stays at `s1`'s level | 2026-12-22 |
 
 **Open question (team):** the first meeting also lists **network/graph analysis** (e.g. one number making many outbound calls), which no spec covers yet. Options: a simulated demo on fake call records, or pitch-only. In the pitch it is the scale story: cheap graph signals pick the suspicious calls, the audio model confirms them.
 
@@ -57,6 +58,7 @@ Licenses must be re-checked on each model's Hugging Face page before use. PhoWhi
 | `leduckhai/VietMed` (HF) | Medical speech, 8 kHz, ~16 h labelled; conditions include **`Tel` (telephone, ~64 min in test)**. Utterance file names hold start/end times, so whole recordings can be stitched back together. → transcript head + **WER benchmark (`Tel`)** | MIT (confirmed on HF) |
 | Common Voice vi (Mozilla) | Many speakers → voice-cloning references for TTS + plain-speech mix | CC0 |
 | Bud500 (HF) | Extra spontaneous speech for the transcript head, if needed | CC BY-NC-SA 4.0 (research only) |
+| `thanhnew2001/VietSuperSpeech` (HF) | YouTube talk shows (about 245 h of clips). Its transcripts were written by another speech model, so only clips PhoWhisper agrees with are used → speech fine-tuning | MIT on the card, but the uploader doesn't own the recordings: treat as research only |
 
 Non-commercial licenses are acceptable for the competition prototype, but **must be replaced before any commercial use**.
 
@@ -72,6 +74,7 @@ What the operator would ship, and what has to change first. "Verify" means the l
 | VieNeu-TTS v3 Turbo | Renders synthetic calls | Apache 2.0 | Yes | — |
 | Common Voice vi | Voice-cloning references | CC0 | Yes | — |
 | `leduckhai/VietMed` | Real normal speech, WER benchmark | MIT (confirmed on HF) | Yes | — |
+| `thanhnew2001/VietSuperSpeech` | Speech fine-tuning (only if `asr1` ships) | MIT on the card; the videos belong to their channels | **No** | The operator's own recorded calls, with consent; same code, one run |
 | Bud500 | Listed as a fallback, not used | CC BY-NC-SA 4.0 | No | Stays unused |
 | Team role-play recordings | Test set, demo | Ours; speakers consented to the competition | Only for what the consent covers | New consent wording before commercial use, or operator-recorded calls |
 | Gemini API (`gemini-flash-latest`) | Writes synthetic scripts (offline, no client data) | Google API terms (verify: paid vs free tier, and the no-competing-models clause) | Yes on the paid tier; the free tier lets Google use prompts | Paid tier, or an open LLM (Qwen, Apache 2.0) |
