@@ -13,11 +13,12 @@ import zipfile
 from pathlib import Path
 
 OUT = Path("data/kaggle/opc-t10.zip")
-CODE = ["data_gen", "scam_model", "live_app", "notebooks", "pyproject.toml"]
+CODE = ["data_gen", "scam_model", "live_app", "msg_check", "notebooks", "pyproject.toml"]
 DATA = [  # (local folder, folder in the zip, files)
     ("data/scripts", "scripts", "syn-*.json"),
     ("data/voices", "voices", "*.wav"),  # voices/t3/ (T3's pair) stays out
     ("data/voices", "voices", "voices.tsv"),
+    ("data", "code/data", "scamtext_dataset.txt"),  # msg_check trains on it at startup
 ]
 
 

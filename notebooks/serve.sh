@@ -22,7 +22,7 @@ fi
 export API_TOKEN=${API_TOKEN:-$(python -c 'import secrets; print(secrets.token_urlsafe(16))')}
 export ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:1420,http://tauri.localhost,tauri://localhost}
 
-pip install -q soundfile fastapi "uvicorn[standard]" websockets
+pip install -q soundfile fastapi "uvicorn[standard]" websockets easyocr
 CF=/tmp/cloudflared  # not in /kaggle/working: it would land in the notebook's output
 if [ ! -x "$CF" ]; then
   wget -q -O "$CF" \

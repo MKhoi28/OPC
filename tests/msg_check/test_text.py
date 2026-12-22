@@ -1,0 +1,49 @@
+import pytest
+
+from msg_check.ocr import join_lines
+from msg_check.text import load_messages, plain, score, train
+
+SCAM = ["chuyển tiền ngay vào tài khoản an toàn", "đọc mã OTP cho em để mở khóa tài khoản",
+        "bạn trúng thưởng, nộp phí để nhận giải", "tài khoản bị khóa, xác thực ngay"]  # fmt: skip
+NORMAL = ["tối nay ăn cơm nhà nhé", "mai họp lúc tám giờ ở phòng B4",
+          "con đi học về rồi mẹ ơi", "shipper để hàng ở cổng giúp em"]  # fmt: skip
+
+
+@pytest.fixture(scope="module")
+def clf():
+    return train([(t, True) for t in SCAM] + [(t, False) for t in NORMAL], min_df=1)
+
+
+def test_scores_and_reasons(clf):
+    risk, reasons = score("chào anh, tài khoản bị khóa, xác thực ngay nhé", clf)
+    calm, _ = score("mai mẹ ăn cơm ở nhà", clf)
+    assert risk > 50 > calm
+    assert 1 <= len(reasons) <= 3
+    assert reasons == sorted(reasons, key=lambda r: -r["score"])
+    assert any("khóa" in r["phrase"] for r in reasons)
+
+
+def test_accents_do_not_matter(clf):
+    text = "Tài khoản bị KHÓA, đọc mã ngay"
+    assert plain(text) == "tai khoan bi khoa, doc ma ngay"
+    assert score(text, clf)[0] == score(plain(text), clf)[0]
+
+
+def test_one_word(clf):
+    assert score("khóa", clf)[0] >= 0
+
+
+def test_load_messages_drops_repeats(tmp_path):
+    file = tmp_path / "d.txt"
+    lines = ["__label__scam Nộp phí", "__label__scam nop phi", "__label__normal chào", ""]
+    file.write_text("\n".join(lines), "utf-8")
+    assert load_messages(file) == [("Nộp phí", True), ("chào", False)]
+
+
+def test_join_lines_restores_reading_order():
+    def box(x, y, h=20):
+        return [[x, y], [x + 50, y], [x + 50, y + h], [x, y + h]]
+
+    boxes = [(box(200, 13), "thông tin"), (box(10, 60), "dòng hai"), (box(10, 10), "cập nhật")]
+    assert join_lines(boxes) == "cập nhật thông tin\ndòng hai"
+    assert join_lines([]) is None

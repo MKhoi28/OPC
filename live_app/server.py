@@ -1,6 +1,7 @@
-"""FastAPI app: /health, WS /ws/call, /calls/{id} (SPEC-live-app "API contract").
+"""FastAPI app: /health, WS /ws/call, /calls (SPEC-live-app) and /check/image (SPEC-msg-check).
 
-Thin on purpose: windows.py cuts audio, session.py decides what each window turns into.
+Thin on purpose: windows.py cuts audio, session.py decides what each window turns into, msg_check
+looks at images.
 """
 
 from __future__ import annotations
@@ -9,17 +10,19 @@ import asyncio
 import json
 import secrets
 import threading
+from typing import Literal
 
-from fastapi import FastAPI, HTTPException, WebSocket
+from fastapi import FastAPI, HTTPException, Request, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 
-from live_app.session import Registry, brief, new_session, process, summary
+from live_app.session import Registry, Session, brief, new_session, process, summary
 from live_app.windows import Windower
 from scam_model.detector import Detector
 
 MAX_CALLS = 3  # floor(2 s / T4 p95 0.63 s), T20 bench 2026-11-14
 MAX_CALL_S = 15 * 60
 MAX_FRAME_BYTES = 1 << 20  # ~11 s at 48 kHz; bigger frames would be windowed in one go
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 
 def create_app(
@@ -34,7 +37,7 @@ def create_app(
     max_call_s: float = MAX_CALL_S,
 ) -> FastAPI:
     app = FastAPI(title="Live scam-call detector")
-    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET"])
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"])
     registry = Registry()
     analyze_lock = threading.Lock()  # Detector isn't thread-safe: one analyze() at a time
     active = 0
@@ -64,13 +67,51 @@ def create_app(
             if (caller is None or s.caller == caller) and (callee is None or s.callee == callee)
         ]
 
-    @app.get("/calls/{call_id}")
-    def get_call(call_id: str, token: str = "") -> dict:
+    def find_call(call_id: str, token: str) -> Session:
         if not token_ok(token):
             raise HTTPException(401, "bad token")
         if (s := registry.get(call_id)) is None:
             raise HTTPException(404, "unknown call")
-        return summary(s)
+        return s
+
+    @app.get("/calls/{call_id}")
+    def get_call(call_id: str, token: str = "") -> dict:
+        return summary(find_call(call_id, token))
+
+    @app.post("/calls/{call_id}/report")
+    def report_call(call_id: str, token: str = "") -> dict:
+        """The subscriber reports this call to the operator; the console's queue shows it."""
+        s = find_call(call_id, token)
+        s.reported = True
+        return brief(s)
+
+    @app.post("/calls/{call_id}/decision")
+    def decide_call(
+        call_id: str, value: Literal["escalated", "reviewed"], token: str = ""
+    ) -> dict:
+        """What the fraud team decided. Only recorded: nothing is blocked or hung up."""
+        s = find_call(call_id, token)
+        s.decision = value
+        return brief(s)
+
+    @app.post("/check/image")
+    async def check_reported_image(request: Request, token: str = "") -> dict:
+        """The body is the PNG or JPEG file itself, at most 5 MiB (SPEC-msg-check)."""
+        if not token_ok(token):
+            raise HTTPException(401, "bad token")
+        body = bytearray()
+        async for chunk in request.stream():
+            body += chunk
+            if len(body) > MAX_IMAGE_BYTES:
+                raise HTTPException(413, "image over 5 MiB")
+        try:
+            from msg_check.check import ImageError, check_image  # optional extra: [msg]
+        except ImportError as e:
+            raise HTTPException(503, "image check not installed: pip install -e .[msg]") from e
+        try:
+            return await asyncio.to_thread(check_image, bytes(body))
+        except ImageError as e:
+            raise HTTPException(e.status, str(e)) from e
 
     @app.websocket("/ws/call")
     async def ws_call(ws: WebSocket, token: str = "") -> None:

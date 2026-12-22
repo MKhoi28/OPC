@@ -7,7 +7,7 @@ One model listens to a call in 2 s windows and, in a **single forward pass**, wr
 | `data-gen` | LLM-written scam/normal call scripts with hook labels → Vietnamese TTS audio (two voices) → phone-line augmentation → dataset with phrase and word timings. Also defines the format for the team's role-played test calls. | — | [SPEC-data-gen.md](SPEC-data-gen.md) |
 | `model` | Two-head model (PhoWhisper encoder + transcript decoder + risk head + call memory), Colab/Kaggle training, evaluation, exported checkpoint with an `analyze()` interface | `data-gen` | [SPEC-model.md](SPEC-model.md) |
 | `live-app` | **Backend service**: WebSocket audio stream → 2 s windows → inference → streamed results (transcript, risk, flags, alert at 75, summary export), hosted on Kaggle behind a tunnel. A teammate builds the frontend against its API contract. | `model` | [SPEC-live-app.md](SPEC-live-app.md) |
-| `msg-check` | Reported images → every QR code decoded (links, VietQR payments) and checked; message screenshots → OCR text → scam risk with reasons. CPU only, served by `live-app` at `POST /check/image` (decision 18) | — | `SPEC-msg-check.md` (written in T24) |
+| `msg-check` | Reported images → every QR code decoded (links, VietQR payments) and checked; message screenshots → OCR text → scam risk with reasons. CPU only, served by `live-app` at `POST /check/image` (decision 18) | — | [SPEC-msg-check.md](SPEC-msg-check.md) |
 
 **Build order:** `data-gen` → `model` → `live-app`. `live-app` can start early against a stub `analyze()`.
 
@@ -78,9 +78,11 @@ What the operator would ship, and what has to change first. "Verify" means the l
 | Python stack: torch, numpy, scipy, soundfile, uvicorn, websockets (BSD-3); transformers, peft, datasets, safetensors, jiwer, google-genai (Apache 2.0); fastapi (MIT) | Training and serving | Permissive (verify versions in the final build) | Yes | — |
 | ffmpeg | Decodes files in the replay client and data converters only; not in the server | LGPL or GPL, depending on the build | Yes if not shipped; the operator's audio feed sends PCM | Ship none, or an LGPL build |
 | Kaggle + cloudflared quick tunnel | Demo hosting only | Kaggle terms; cloudflared Apache 2.0 (quick tunnels are for testing, no SLA) | Demo only | Operator's own GPU servers inside their network; no tunnel |
-| Message check (T24 QR, T25 OCR) | Not built; not in the demo | ChongLuaDao blocklist CC0; OCR engine not chosen | — | Check the OCR engine's license when T25 resumes |
+| Message check: EasyOCR, OpenCV (Apache 2.0); scikit-learn (BSD-3); Pillow (HPND); ChongLuaDao blocklist (CC0) | Reads and checks reported images | Permissive (verify versions, and the EasyOCR model weights) | Yes | A live blocklist feed: this copy stopped in April 2025 |
+| Message check: text classifier | Scores message text | Trained on vietkemmai `scamtext_dataset.txt` (non-commercial) at every start | **No** | Train on the operator's own reported messages |
+| Apps: Tauri, Vue, Vite, Tailwind (MIT, Tauri also Apache 2.0), lucide (ISC), Be Vietnam Pro font (OFL 1.1) | Console and subscriber app | Permissive | Yes | — |
 
-**Summary for the pitch:** the runtime stack (PhoWhisper, FastAPI, torch) is commercially clean. Two training-time inputs are non-commercial (MMS timings, scamtext style examples); both have a named permissive replacement, after which the model is retrained once. The demo hosting is replaced by the operator's own servers.
+**Summary for the pitch:** the runtime stack (PhoWhisper, FastAPI, torch) is commercially clean. Two training-time inputs are non-commercial (MMS timings, scamtext style examples); both have a named permissive replacement, after which the model is retrained once. The message check's text classifier is trained on the same scamtext file and needs the operator's own messages. The demo hosting is replaced by the operator's own servers.
 
 **No public Vietnamese scam-call audio exists** (checked 2026-10-26). Until role-play is recorded, scam detection can only be measured on held-out synthetic calls, and real-voice accuracy is unknown.
 
