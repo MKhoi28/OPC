@@ -368,7 +368,7 @@ Risk: every real voice in training is normal, so the model may learn "real voice
 
 ## Phase 3b: Message and QR check (added 2026-10-29; CPU only, parallel with Phase 2)
 
-**Cut for the Nov 21 demo (2026-11-15):** T24 and T25 are not built and the frontend plan dropped image check; both stay open for after the demo. The pitch mentions it as the roadmap, not as a feature.
+**Built 2026-12-22** (they were cut for the Nov 21 demo): `POST /check/image` works end to end from both apps. Results and known weaknesses are in SPEC-msg-check.md "Behaviour". Still open: the criteria that need `samples/messages/`, which never arrived, and with them `msg_check.evaluate`. Don't quote accuracy for real screenshots until then.
 
 A subscriber reports a suspicious message or QR code to the operator as an image (a screenshot or a photo). The backend says what any QR code in it really does, reads the message text, and scores it. This is separate from the call model: off-the-shelf OCR, a small text classifier and link/QR rules, served by the same FastAPI server.
 
@@ -386,8 +386,8 @@ A subscriber reports a suspicious message or QR code to the operator as an image
 
 **Acceptance criteria:**
 - [ ] Every QR code in the team's test images is decoded, photos included
-- [ ] VietQR parsing and checksum tested on generated codes with invented accounts; each link rule has a passing and a failing test
-- [ ] Bad token, a non-image body and an oversized body are rejected cleanly; `/docs` shows the endpoint
+- [x] VietQR parsing and checksum tested on generated codes with invented accounts; each link rule has a passing and a failing test
+- [x] Bad token, a non-image body and an oversized body are rejected cleanly; `/docs` shows the endpoint
 **Verification:** `pytest -q tests/msg_check`; manual: `curl --data-binary @q-001.png -H "Content-Type: image/png" "http://localhost:8000/check/image?token=dev"`
 **Dependencies:** T15
 **Files:** `SPEC-msg-check.md`, `msg_check/qr.py`, `msg_check/links.py`, `live_app/server.py`, `tests/msg_check/test_qr.py`, `pyproject.toml` (`[msg]` extra, `msg_check*` package)
@@ -402,7 +402,7 @@ A subscriber reports a suspicious message or QR code to the operator as an image
 **Acceptance criteria:**
 - [ ] OCR spike table (CER, s/image) in `runs/ocr-spike/report.md`; the chosen engine takes ≤ 5 s per screenshot on CPU
 - [ ] Team test screenshots: ≥ 80% of scams alerted, ≤ 20% false alarms (the call targets); held-out vietkemmai accuracy reported
-- [ ] Classifier tested on a tiny fixed training set, the pipeline with a fake OCR; the endpoint returns all fields
+- [x] Classifier tested on a tiny fixed training set, the pipeline with a fake OCR; the endpoint returns all fields
 **Verification:** `pytest -q tests/msg_check`; `python -m msg_check.evaluate samples/messages`
 **Dependencies:** T24, team test images
 **Files:** `msg_check/ocr.py`, `msg_check/text.py` (train + score), `msg_check/evaluate.py`, `live_app/server.py`, `tests/msg_check/test_text.py`

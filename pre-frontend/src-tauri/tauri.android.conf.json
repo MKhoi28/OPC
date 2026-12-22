@@ -1,0 +1,5 @@
+{
+  "app": {
+    "windows": [{ "label": "phone", "url": "index.html", "title": "TraceOn" }]
+  }
+}

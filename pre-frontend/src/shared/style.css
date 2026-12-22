@@ -1,0 +1,65 @@
+@import "tailwindcss";
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --color-ink: #17324d;
+  --color-soft: #536a7e;
+  --color-line: #cddae3;
+  --color-mist: #ebf1f5;
+  --color-signal: #8fb4c8;
+  --color-watch: #b86e00;
+  --color-watch-pale: #fdf1dc;
+  --color-alarm: #c22f1d;
+  --color-alarm-pale: #fdeae6;
+  --color-calm: #17706a;
+  --color-calm-pale: #e0f1ee;
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+  body {
+    background: var(--color-mist);
+    color: var(--color-ink);
+    line-height: 1.5;
+  }
+  button,
+  summary,
+  label:has(input[type="file"]),
+  label:has(input[type="checkbox"]) {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible,
+  label:has(input[type="file"]:focus-visible) {
+    outline: 3px solid var(--color-signal);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .field {
+    @apply mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 text-ink disabled:opacity-60;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 font-semibold text-white hover:bg-ink/90 disabled:opacity-45;
+  }
+  .btn-quiet {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-white px-4 py-2 font-semibold text-ink hover:border-signal disabled:opacity-45;
+  }
+}
