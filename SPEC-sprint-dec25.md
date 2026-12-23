@@ -91,7 +91,7 @@ For 2 and 3, the promise is a trained model and an honest comparison. A better n
 - [ ] Choose by the rules below, write the choice down, and **only then** score the 20 test calls, once.
 
 **B7. Measure and fix the image check (Wed–Thu).**
-- [ ] `python -m msg_check.evaluate samples/messages` prints QR codes read, scams alerted, false alarms, and the misses.
+- [x] `python -m msg_check.evaluate samples/messages` prints QR codes read, scams alerted, false alarms, and the misses.
 - [ ] Add our own written examples of official messages (normal and fake) to the text classifier's training data. Never use the test images for this.
 - [ ] If scam QR codes are missed because `brand_mismatch` doesn't alert, make it alert, provided no normal image then alerts. Tell FE and update the flag table.
 

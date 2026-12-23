@@ -120,6 +120,7 @@ OpenCV (`cv2`), Pillow, scikit-learn, EasyOCR, FastAPI (the `live-app` server). 
 python -m live_app --stub --port 8000     # /check/image works in stub mode too: it doesn't use the call model
 curl --data-binary "@q-001.png" -H "Content-Type: image/png" "http://localhost:8000/check/image?token=dev"
 pytest -q tests/msg_check
+python -m msg_check.evaluate samples/messages   # QR codes read, scams alerted, false alarms, the misses
 ```
 
 ## Project Structure
@@ -131,6 +132,7 @@ msg_check/
   blocklist.txt  ChongLuaDao's scam sites (CC0, April 2025)
   ocr.py         T25: image -> text
   text.py        T25: train and score the text classifier
+  evaluate.py    score the team's test images (labels.csv, <id>.png|jpg, <id>.txt per QR image)
 live_app/server.py   POST /check/image (thin: checks the token and size, calls msg_check)
 tests/msg_check/
 ```
