@@ -54,7 +54,7 @@ def best_path(logp: np.ndarray, tokens: list[int]) -> np.ndarray:
     path = np.empty(len(logp), int)
     for t in range(len(logp) - 1, -1, -1):
         path[t] = s
-        s -= back[t, s]
+        s -= int(back[t, s])  # int8 minus a large index overflows on NumPy 2
     return np.where(path % 2 == 1, path // 2, -1)
 
 
