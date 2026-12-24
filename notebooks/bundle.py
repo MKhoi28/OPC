@@ -18,7 +18,8 @@ DATA = [  # (local folder, folder in the zip, files)
     ("data/scripts", "scripts", "syn-*.json"),
     ("data/voices", "voices", "*.wav"),  # voices/t3/ (T3's pair) stays out
     ("data/voices", "voices", "voices.tsv"),
-    ("data", "code/data", "scamtext_dataset.txt"),  # msg_check trains on it at startup
+    ("data", "code/data", "scamtext_dataset.txt"),  # msg_check trains on these two at startup
+    ("data/scripts", "code/data/scripts", "syn-*.json"),
 ]
 
 

@@ -17,3 +17,6 @@ samples/
 
 # Common Voice corpus, local only
 testdataset/
+
+# real message screenshots: personal, and test images never go in git
+Scam images/

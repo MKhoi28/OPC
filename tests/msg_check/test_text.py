@@ -1,7 +1,9 @@
+import json
+
 import pytest
 
 from msg_check.ocr import join_lines
-from msg_check.text import load_messages, plain, score, train
+from msg_check.text import OFFICIAL, load_conversations, load_messages, plain, score, train
 
 SCAM = ["chuyển tiền ngay vào tài khoản an toàn", "đọc mã OTP cho em để mở khóa tài khoản",
         "bạn trúng thưởng, nộp phí để nhận giải", "tài khoản bị khóa, xác thực ngay"]  # fmt: skip
@@ -38,6 +40,22 @@ def test_load_messages_drops_repeats(tmp_path):
     lines = ["__label__scam Nộp phí", "__label__scam nop phi", "__label__normal chào", ""]
     file.write_text("\n".join(lines), "utf-8")
     assert load_messages(file) == [("Nộp phí", True), ("chào", False)]
+
+
+def test_official_messages_cover_both_labels():
+    labels = [scam for _, scam in load_messages(OFFICIAL)]
+    assert labels.count(True) == labels.count(False) == 36
+
+
+def test_load_conversations(tmp_path):
+    for i, label in enumerate(["scam", "normal"]):
+        call = {"label": label, "phrases": [{"text": f"câu {k}"} for k in range(20)]}
+        (tmp_path / f"syn-{i}.json").write_text(json.dumps(call), "utf-8")
+    rows = load_conversations(tmp_path)
+    assert [scam for _, scam in rows] == [True, False]
+    assert all(4 <= text.count("câu") <= 14 for text, _ in rows)
+    assert rows == load_conversations(tmp_path)  # the same model at every start
+    assert load_conversations(tmp_path / "missing") == []
 
 
 def test_join_lines_restores_reading_order():

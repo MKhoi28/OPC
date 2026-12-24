@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import random
 import unicodedata
 from functools import cache
 from pathlib import Path
@@ -12,6 +14,10 @@ from sklearn.pipeline import Pipeline, make_pipeline
 
 # vietkemmai's messages: git-ignored, non-commercial (SPEC.md "Commercial readiness")
 DATASET = Path(__file__).parents[1] / "data" / "scamtext_dataset.txt"
+# what vietkemmai lacks: bank, telco and delivery messages, real-style and fake; written by us
+OFFICIAL = Path(__file__).parent / "official.txt"
+# and long two-sided conversations: our synthetic calls (git-ignored)
+SCRIPTS = DATASET.parent / "scripts"
 SCAM = "__label__scam"
 PHRASE_WORDS = 4
 MAX_REASONS = 3
@@ -33,6 +39,18 @@ def load_messages(path: Path) -> list[tuple[str, bool]]:
     return list(rows.values())
 
 
+def load_conversations(folder: Path) -> list[tuple[str, bool]]:
+    """One screenshot-sized part (4-14 lines) of each synthetic call. [] without the folder."""
+    rng, rows = random.Random(0), []
+    for path in sorted(folder.glob("syn-*.json")):
+        call = json.loads(path.read_text(encoding="utf-8"))
+        lines = [p["text"] for p in call["phrases"]]
+        n = min(len(lines), rng.randint(4, 14))
+        start = rng.randrange(len(lines) - n + 1)
+        rows.append((" ".join(lines[start : start + n]), call["label"] == "scam"))
+    return rows
+
+
 def train(rows: list[tuple[str, bool]], min_df: int = 2) -> Pipeline:
     tfidf = TfidfVectorizer(
         preprocessor=plain, analyzer="char_wb", ngram_range=(2, 5), min_df=min_df, sublinear_tf=True
@@ -43,8 +61,10 @@ def train(rows: list[tuple[str, bool]], min_df: int = 2) -> Pipeline:
 
 @cache
 def model() -> Pipeline | None:
-    """Trained on first use (under 1 s), so there is no model file to ship; None without data."""
-    return train(load_messages(DATASET)) if DATASET.exists() else None
+    """Trained on first use (seconds), so there is no model file to ship; None without data."""
+    if not DATASET.exists():
+        return None
+    return train(load_messages(DATASET) + load_messages(OFFICIAL) + load_conversations(SCRIPTS))
 
 
 def score(text: str, clf: Pipeline) -> tuple[int, list[dict]]:

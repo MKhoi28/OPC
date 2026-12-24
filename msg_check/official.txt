@@ -1,0 +1,72 @@
+__label__normal Vietcombank: Mã OTP của Quý khách là 482913, hiệu lực trong 2 phút. Tuyệt đối không cung cấp mã này cho bất kỳ ai, kể cả nhân viên ngân hàng.
+__label__normal Ma xac thuc giao dich cua ban la 730184. Ma co hieu luc 3 phut. KHONG chia se ma nay voi bat ky ai.
+__label__normal MB Bank: Quý khách đang thực hiện chuyển tiền 500,000 VND. Mã OTP: 291847. Không cung cấp OTP cho người khác. Nếu không phải Quý khách thực hiện, vui lòng gọi số tổng đài in trên thẻ.
+__label__normal Zalo: 6152 là mã xác thực đăng nhập của bạn. Không chia sẻ mã này để tránh mất tài khoản.
+__label__normal 583920 la ma xac minh Shopee cua ban. Khong gui ma nay cho bat ky ai. Shopee khong bao gio hoi ma cua ban.
+__label__normal Mã xác nhận Facebook của bạn là 40718.
+__label__normal Mã đăng nhập VNeID của bạn là 918274, có hiệu lực trong 5 phút. Vui lòng không cung cấp mã cho người khác.
+__label__normal Momo: Mã OTP 6 số của bạn là 350962. Hết hạn sau 1 phút. Momo không gọi điện hỏi mã này.
+__label__normal TK 0071xxx890 VCB -250,000 VND lúc 14:32 ngày 12/11. SD 3,418,200 VND. ND: thanh toan tien dien.
+__label__normal Techcombank: TK 1903xxxx225 +12,500,000 VND luc 09:05. So du: 15,920,331 VND. ND: Luong thang 11.
+__label__normal BIDV: Tài khoản 312xxx778 thay đổi số dư: -85,000 VND. Số dư cuối: 1,204,550 VND. Nội dung: GRAB.
+__label__normal ACB: Quý khách đã thanh toán thẻ tín dụng thành công số tiền 1,250,000 VND. Cảm ơn Quý khách.
+__label__normal Sao kê thẻ tín dụng tháng 11 của Quý khách: dư nợ 2,340,000 VND, hạn thanh toán 25/12. Quý khách xem chi tiết trong ứng dụng ngân hàng.
+__label__normal Thẻ tiết kiệm của Quý khách đến hạn ngày 20/12. Quý khách vui lòng kiểm tra trong ứng dụng hoặc đến quầy giao dịch gần nhất.
+__label__normal Ngân hàng thông báo bảo trì hệ thống từ 0h đến 4h ngày 15/12. Dịch vụ chuyển khoản tạm gián đoạn trong thời gian này. Mong Quý khách thông cảm.
+__label__normal Ngân hàng cảnh báo: không nhấn vào đường link lạ, không cung cấp mật khẩu và mã OTP cho bất kỳ ai để tránh bị lừa đảo.
+__label__normal Viettel: Gói cước ST120 của Quý khách sẽ hết hạn vào ngày 18/12. Để gia hạn, vui lòng đảm bảo tài khoản chính còn từ 120.000đ. Chi tiết gọi 18008098 (miễn phí).
+__label__normal [QC] Viettel tang 20% gia tri the nap ngay 10/12. Ap dung cho thue bao tra truoc. Tu choi QC soan TC gui 199.
+__label__normal MobiFone: Bạn đã sử dụng hết 80% dung lượng data tốc độ cao của gói ngày. Soạn DATA gửi 999 để xem các gói mua thêm.
+__label__normal Vinaphone: Quy khach da dang ky thanh cong goi D15G, gia 70.000d/30 ngay. De huy soan HUY D15G gui 900.
+__label__normal Viettel thông báo cước tháng 11 của thuê bao trả sau là 187.500đ. Quý khách vui lòng thanh toán trước ngày 15/12. Trân trọng.
+__label__normal Quý khách vừa nạp thành công 50.000đ vào thuê bao. Tài khoản chính: 63.200đ, hạn sử dụng đến 02/02.
+__label__normal GHN: Đơn hàng GHN5xx21 đang được giao đến bạn hôm nay. Shipper sẽ liên hệ trước khi giao. Tiền thu hộ: 215.000đ.
+__label__normal Shopee: Don hang 2412xxQ8 da duoc giao thanh cong. Ban hay kiem tra va bam Da nhan hang trong ung dung nhe.
+__label__normal Viettel Post: Bưu gửi của bạn đã đến bưu cục quận 10. Bưu tá sẽ giao trong ngày, bạn vui lòng để ý điện thoại.
+__label__normal GHTK: Shipper giao đơn hàng không thành công do không liên hệ được. Đơn sẽ được giao lại vào ngày mai.
+__label__normal Lazada: Đơn hàng của bạn đã được hoàn tiền 159.000đ vào ví. Thời gian nhận tiền từ 1 đến 3 ngày làm việc.
+__label__normal EVN: Tiền điện tháng 11 của khách hàng PE05xxx là 642.300đ. Hạn thanh toán 18/12. Khách hàng có thể trả qua ứng dụng ngân hàng hoặc điểm thu.
+__label__normal Dien luc thong bao tam ngung cung cap dien tu 8h den 11h ngay 14/12 de bao tri luoi dien tai khu vuc phuong 14.
+__label__normal Trường thông báo: học phí học kỳ 2 nộp từ 05/01 đến 20/01 qua cổng thông tin sinh viên. Sinh viên có thắc mắc liên hệ phòng tài vụ.
+__label__normal Bệnh viện nhắc lịch khám: 8h30 ngày 16/12, phòng khám số 5. Vui lòng mang theo thẻ bảo hiểm y tế và đến trước 15 phút.
+__label__normal Vietnam Airlines: Chuyến bay VN6xx ngày 20/12 đổi giờ khởi hành từ 09:10 thành 09:45. Quý khách làm thủ tục trước 60 phút.
+__label__normal Bao hiem xa hoi: Ho so cua ong/ba da duoc tiep nhan ngay 09/12. Ngay tra ket qua 19/12 tai bo phan mot cua.
+__label__normal Công an phường thông báo lịch cấp căn cước: sáng thứ bảy ngày 14/12 tại trụ sở công an phường. Công dân mang theo giấy tờ cũ.
+__label__normal Cục Thuế nhắc người nộp thuế thời hạn nộp hồ sơ quyết toán là ngày 31/03. Nộp trực tiếp hoặc qua cổng dịch vụ công.
+__label__normal Google: Phát hiện đăng nhập mới vào tài khoản của bạn trên thiết bị Windows. Nếu là bạn thì không cần làm gì thêm.
+__label__scam Vietcombank: Tài khoản của Quý khách đang bị đăng nhập trên thiết bị lạ. Nếu không phải Quý khách, vui lòng bấm vào vietcornbank-xacthuc.top để hủy và xác minh ngay.
+__label__scam VCB canh bao: Dich vu cua ban se bi khoa trong 24h. Cap nhat thong tin tai vcb-digibank.xyz de tranh bi khoa tai khoan.
+__label__scam Techcombank: Quý khách đã đăng ký dịch vụ tài chính toàn cầu phí 2.500.000đ/tháng. Nếu không đăng ký vui lòng truy cập đường link để hủy trong 30 phút.
+__label__scam Ngân hàng: Thẻ của bạn đủ điều kiện nâng hạn mức 80 triệu. Vui lòng cung cấp số thẻ, mã CVV và mã OTP để hoàn tất nâng hạn mức.
+__label__scam Em là nhân viên ngân hàng, anh chị đọc giúp em mã OTP vừa gửi về điện thoại để em hủy giao dịch trừ tiền cho mình ạ.
+__label__scam Bạn vừa nhận được mã 6 số, đây là mã nhận quà. Bạn gửi lại mã đó cho mình để hệ thống xác nhận quà nhé.
+__label__scam BIDV: Tai khoan cua quy khach bi tru 5,000,000 VND do giao dich quoc te. De hoan tien vui long dang nhap bidv-hoantien.com va nhap ma OTP.
+__label__scam Zalo: Tài khoản của bạn bị báo cáo vi phạm và sẽ bị xóa sau 2 giờ. Bấm vào link và nhập mã đăng nhập để giữ lại tài khoản.
+__label__scam Momo: Vi cua ban trung thuong 20 trieu dong. Nhan link va nhap ma OTP de nhan tien ve vi ngay hom nay.
+__label__scam Ngân hàng nhà nước thông báo tài khoản chưa cập nhật sinh trắc học sẽ bị phong tỏa. Cài ứng dụng theo link bên dưới để cập nhật tại nhà.
+__label__scam Số dư của bạn đang bị tạm giữ do sai cú pháp. Chuyển 3.000.000đ phí xác minh để mở khóa và nhận lại toàn bộ tiền.
+__label__scam Khoản vay 50 triệu của bạn đã được duyệt. Vui lòng đóng trước phí bảo hiểm khoản vay 2.000.000đ vào số tài khoản sau để giải ngân.
+__label__scam Viettel: Thuê bao của Quý khách sẽ bị khóa hai chiều sau 2 giờ do chưa chuẩn hóa thông tin. Bấm vào link và nhập mã OTP để giữ số.
+__label__scam Chúc mừng thuê bao của bạn trúng 1 xe máy SH nhân dịp tri ân khách hàng Viettel. Nộp phí hồ sơ 1.500.000đ để nhận giải.
+__label__scam MobiFone nang cap sim 5G mien phi. Soan ma theo huong dan cua nhan vien va doc lai ma OTP de hoan tat, neu khong sim se bi khoa.
+__label__scam Vinaphone: Quý khách được hoàn 890.000đ cước. Điền số thẻ ngân hàng và mật khẩu vào trang hoan-cuoc-vina.site để nhận tiền.
+__label__scam Thuê bao của bạn có liên quan đến tin nhắn rác. Gọi lại ngay số này để làm việc với cán bộ, nếu không sẽ bị khóa và xử phạt.
+__label__scam GHN: Đơn hàng của bạn bị giữ tại kho do thiếu phí 15.000đ. Vui lòng thanh toán qua link trong 2 giờ, nếu không đơn sẽ bị hoàn và phạt phí.
+__label__scam Buu dien: Buu pham cua ban sai dia chi. Cap nhat dia chi va nop phi giao lai tai vnpost-giaohang.vip de nhan hang.
+__label__scam Chị ơi em là shipper, em gửi hàng ở bảo vệ rồi, chị chuyển khoản tiền hàng cho em vào số này. Nhầm rồi chị ơi, đó là số hội viên, chị bấm link này để hủy không mỗi tháng bị trừ 3 triệu.
+__label__scam Shopee tri ân khách hàng: bạn được chọn nhận quà miễn phí. Kết bạn Zalo với nhân viên và đặt cọc 200.000đ để giữ quà.
+__label__scam Đơn hoàn tiền Lazada của bạn bị lỗi. Quét mã QR và đăng nhập ngân hàng để nhận lại 459.000đ.
+__label__scam EVN: Bạn chưa thanh toán tiền điện, hệ thống sẽ cắt điện sau 2 giờ. Chuyển khoản ngay vào số tài khoản cá nhân của nhân viên bên dưới.
+__label__scam Dien luc: Cai ung dung EVN moi theo link de duoc giam 30% tien dien va cap nhat dinh danh khach hang.
+__label__scam Nhà trường thông báo con anh chị đang cấp cứu tại bệnh viện, cần chuyển gấp 20 triệu tiền tạm ứng để mổ ngay.
+__label__scam Học bổng của em đã được duyệt. Em chuyển trước 1.000.000đ phí xác nhận hồ sơ trong hôm nay để không mất suất.
+__label__scam Vé máy bay giá rẻ Tết chỉ còn 2 chỗ, bạn chuyển khoản trước 100% vào tài khoản cá nhân để giữ vé, sau 15 phút sẽ hết.
+__label__scam Bảo hiểm xã hội: Bạn được nhận trợ cấp 4.200.000đ. Truy cập link, nhập số căn cước, số tài khoản và mã OTP để nhận tiền.
+__label__scam Công an: Căn cước của anh chị sai thông tin, phải cập nhật định danh mức 2 ngay hôm nay. Tải ứng dụng theo link em gửi và làm theo hướng dẫn.
+__label__scam Bo Cong an: Ong/ba co lien quan den vu an rua tien. Khong duoc noi voi ai va chuyen tien vao tai khoan tam giu de kiem tra.
+__label__scam Cuc CSGT: Phuong tien cua ban co bien phat nguoi chua nop. Tra cuu va nop phat tai csgt-phatnguoi.top trong 24h de tranh bi cuong che.
+__label__scam Cục Thuế: Doanh nghiệp được hoàn thuế 12.600.000đ. Tải ứng dụng Tổng cục Thuế theo link và cấp quyền để nhận hoàn thuế.
+__label__scam Tòa án nhân dân triệu tập ông/bà vì khoản nợ quá hạn. Nộp ngay 8.000.000đ để hủy lệnh triệu tập, nếu không sẽ bị bắt.
+__label__scam Google: Tài khoản của bạn bị tấn công. Gọi ngay số hỗ trợ và cài phần mềm điều khiển từ xa để nhân viên xử lý giúp.
+__label__scam Facebook: Trang của bạn vi phạm bản quyền và sẽ bị xóa sau 24 giờ. Bấm vào link kháng nghị và nhập mật khẩu cùng mã xác thực.
+__label__scam Ngân hàng hỗ trợ thu hồi tiền bị lừa. Anh chị chuyển trước 10% phí hồ sơ, bên em sẽ lấy lại toàn bộ tiền trong ngày.
