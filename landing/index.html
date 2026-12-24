@@ -12,6 +12,9 @@
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <svg class="sr" aria-hidden="true">
+      <symbol id="facebook" viewBox="0 0 24 24"><path fill="currentColor" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z" /></symbol>
+    </svg>
     <header class="bar wrap">
       <a href="#main"><img src="/logo.svg" alt="TraceOn" width="62" height="38" /></a>
       <nav aria-label="Page">
@@ -153,24 +156,92 @@
 
       <section id="team" aria-labelledby="team-title"><div class="wrap team">
         <h2 id="team-title">The TraceOn Team</h2>
-        <p>We’ll introduce ourselves here soon.</p>
-        <!-- One <li> per member. For a photo, put <img src="/src/img/name.webp" alt="" /> in place of the empty <span>. -->
+        <p>We are all K2026 students at Ho Chi Minh City University of Technology (HCMUT), in the second generation of its transnational program with the University of Technology Sydney (HCMUT-UTS).</p>
+        <!-- One <li> per member. Without a photo, the ring shows their initials: <span class="face" aria-hidden="true">BN</span> -->
         <ul>
-          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
-          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
-          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
-          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
-          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
-          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
+          <li>
+            <span class="face" aria-hidden="true">BN</span>
+            <div>
+              <h3 lang="vi">Lê Nguyễn Bá Nguyên</h3>
+              <p>Leader, media</p>
+              <a class="social" href="https://www.facebook.com/100055974064373/" aria-label="Lê Nguyễn Bá Nguyên on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#facebook" /></svg></a>
+            </div>
+          </li>
+          <li>
+            <img class="face" src="/src/img/team/khoi.webp" width="112" height="112" loading="lazy" alt="" />
+            <div>
+              <h3 lang="vi">Dương Minh Khôi</h3>
+              <p>Developer</p>
+              <a class="social" href="https://www.facebook.com/100076680557542/" aria-label="Dương Minh Khôi on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#facebook" /></svg></a>
+            </div>
+          </li>
+          <li>
+            <img class="face" src="/src/img/team/tuan.webp" width="112" height="112" loading="lazy" alt="" />
+            <div>
+              <h3 lang="vi">Châu Hoàng Tuấn</h3>
+              <p>Media, presenter</p>
+              <a class="social" href="https://www.facebook.com/100054481356845/" aria-label="Châu Hoàng Tuấn on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#facebook" /></svg></a>
+            </div>
+          </li>
+          <li>
+            <img class="face" src="/src/img/team/ngan.webp" width="112" height="112" loading="lazy" alt="" />
+            <div>
+              <h3 lang="vi">Nguyễn Gia Ngân</h3>
+              <p>Media</p>
+              <a class="social" href="https://www.facebook.com/100078650282104/" aria-label="Nguyễn Gia Ngân on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#facebook" /></svg></a>
+            </div>
+          </li>
+          <li>
+            <img class="face" src="/src/img/team/khang.webp" width="112" height="112" loading="lazy" alt="" />
+            <div>
+              <h3 lang="vi">Nguyễn Bảo Khang</h3>
+              <p>Developer</p>
+              <a class="social" href="https://www.facebook.com/61550051736494/" aria-label="Nguyễn Bảo Khang on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#facebook" /></svg></a>
+            </div>
+          </li>
+          <li>
+            <span class="face" aria-hidden="true">PL</span>
+            <div>
+              <h3 lang="vi">Vũ Phương Linh</h3>
+              <p>Media, presenter</p>
+              <a class="social" href="https://www.facebook.com/100030247684742/" aria-label="Vũ Phương Linh on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#facebook" /></svg></a>
+            </div>
+          </li>
         </ul>
       </div></section>
     </main>
 
     <footer>
       <div class="wrap">
-        <img src="/logo.svg" alt="" width="62" height="38" />
-        <p>TraceOn is a project by The TraceOn Team for <a href="https://www.facebook.com/p/OISP-Presentation-Contest-100063532034747/">OISP Presentation Contest 2026</a>.</p>
+        <div class="remember">
+          <h2>If a call scares you, hang up.</h2>
+          <p>Then call your bank or the police yourself, on a number you already know. Never read out an OTP, whoever is asking.</p>
+        </div>
+        <div class="links">
+          <div class="about">
+            <img src="/logo.svg" alt="TraceOn" width="88" height="54" />
+            <p>A project by The TraceOn Team for <a href="https://www.facebook.com/p/OISP-Presentation-Contest-100063532034747/">OISP Presentation Contest 2026</a>.</p>
+          </div>
+          <nav aria-label="Footer">
+            <h3>On this page</h3>
+            <ul>
+              <li><a href="#main">Watch our story</a></li>
+              <li><a href="#story">A scam call, line by line</a></li>
+              <li><a href="#solution">How TraceOn works</a></li>
+              <li><a href="#team">The team</a></li>
+            </ul>
+          </nav>
+          <div>
+            <h3>Contact us</h3>
+            <ul>
+              <li><a href="mailto:traceon.vn@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 5l10 8L22 5" fill="none" stroke="currentColor" stroke-width="2" /></svg>traceon.vn@gmail.com</a></li>
+              <li><a href="https://www.facebook.com/traceon.vn"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#facebook" /></svg>facebook.com/traceon.vn</a></li>
+            </ul>
+          </div>
+        </div>
+        <p class="end">© 2026 The TraceOn Team. TraceOn is a student prototype, and the call on this page is an example we wrote.</p>
       </div>
     </footer>
+
   </body>
 </html>
