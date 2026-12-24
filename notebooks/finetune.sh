@@ -38,6 +38,7 @@ for want in syn- vietmed-; do
   fi
 done
 pip install -q soundfile jiwer peft
+pip uninstall -y -q torchao  # unused, and peft refuses to run beside Kaggle's old version
 python - << 'EOF_PY'
 from huggingface_hub import hf_hub_download
 try:
