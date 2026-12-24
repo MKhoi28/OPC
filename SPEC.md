@@ -39,6 +39,7 @@ One model listens to a call in 2 s windows and, in a **single forward pass**, wr
 | 19 | **Deadline moved to 2026-11-21** (app finished; buffer Nov 19–21). To fit: stage 2 (LoRA, T18) is cut, so the backbone stays frozen and the transcript is zero-shot PhoWhisper-medium (~15% WER on phone windows, T2); the heads train on backbone outputs cached once (SPEC-model). Detection targets (decision 5) unchanged | 2026-10-29 |
 | 20 | **Presentation date open** (the Nov 21 date no longer applies). The demo is ready on `s1` and stays frozen; improvements (T27 role-play training calls → `s3`, then stage 2 and message check) replace it only if they win under their fixed selection rules | 2026-12-02 |
 | 21 | **Speech model fine-tuned on real conversations from YouTube** (VietSuperSpeech) and VietMed, transcript loss only. **No new role-play recordings**, so T27 and `s3` are dropped and detection stays at `s1`'s level | 2026-12-22 |
+| 22 | **The demo runs on `s4`** (`s1`'s recipe on the fine-tuned speech model `asr1`) for its better transcript: WER on VietMed_009 15.4% → 10.1%. It misses the demo call rp-017, which `s1` catches, so that call leaves the demo. No better detection is claimed | 2026-12-25 |
 
 **Open question (team):** the first meeting also lists **network/graph analysis** (e.g. one number making many outbound calls), which no spec covers yet. Options: a simulated demo on fake call records, or pitch-only. In the pitch it is the scale story: cheap graph signals pick the suspicious calls, the audio model confirms them.
 

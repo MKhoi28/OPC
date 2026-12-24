@@ -1,6 +1,6 @@
 # Pitch numbers: what we can claim
 
-Every number here is measured, with where it comes from. If a number is not on this page, don't say it on stage. Update this page if T27 switches the demo to s3.
+Every number here is measured, with where it comes from. If a number is not on this page, don't say it on stage. The demo runs on `s4` since 2026-12-25 (SPEC.md, decision 22).
 
 ## Speed and cost (solid)
 | Claim | Number | Source |
@@ -14,12 +14,12 @@ Every number here is measured, with where it comes from. If a number is not on t
 ## Accuracy (say it carefully)
 | Claim | Number | How to say it |
 |---|---|---|
-| Role-played calls, real voices, 20 calls | 5 of 10 scams alerted, 2 of 10 normal calls falsely alerted | "On our 20 role-played calls, measured on the same calls we used to choose the model." Never "50% accuracy". |
-| Fastest alerts | 6 s into the call (fake police, fake bank) | rp-010, rp-017 on the T4 |
-| Synthetic test calls | 100% of scams caught, 1.3% false alarms (1 of 77) | "On our synthetic calls." They share voices with training, so this is not real-world. |
-| Speech recognition, phone-quality Vietnamese | 15.4% word error rate | VietMed telephone test, 2 s windows, zero-shot |
+| Role-played calls, real voices, 20 calls | 5 of 10 scams alerted, 3 of 10 normal calls falsely alerted (`s4`, scored once after it was chosen; `s1`: 5 and 2) | "On our 20 role-played calls. Six of them were also our demo check." Never "50% accuracy". |
+| Fastest alert | 4 s into the call (fake police) | rp-010 on the laptop; check it again on the T4 |
+| Synthetic validation calls | 76 of 76 scams caught, 6 of 77 false alarms | "On our synthetic calls." They share voices with training, so this is not real-world. |
+| Speech recognition, phone-quality Vietnamese | word error rate 15.4% → 10.1% after our fine-tuning | One real 65-minute medical phone call (VietMed), 2 s windows. Say it is one call. Don't quote the role-play figure: nobody has checked those transcripts by ear. |
 
-Why the real-voice number is low, if asked: the model has heard real voices only in normal calls, so it learned "real voice = safe". The fix is real-voice scam calls in training (T27, in progress).
+Why the real-voice number is low, if asked: the model has heard real voices only in normal calls, so it learned "real voice = safe". The fix is real-voice scam calls in training (after the competition).
 
 ## Data
 - No public Vietnamese scam-call audio exists (checked 2026-10-26), so we built our own:
@@ -36,6 +36,6 @@ Why the real-voice number is low, if asked: the model has heard real voices only
 ## Don't claim
 - **An accuracy percentage on real calls.** We have no independent real-voice test.
 - **Deepfake or voice-clone detection.** Not built.
-- **Message or QR checks.** Not built; roadmap only.
-- **Blocking numbers, or reporting to the operator.** The buttons are UI-only.
+- **How accurate the message and QR check is.** It is built and can be shown. On our team's own screenshots it alerted on 14 of 21 scam conversations; false alarms on real screenshots and QR photos are not measured.
+- **Blocking numbers.** Not built. Reporting a call to the operator does work.
 - **Speaker identity or "the voice matches a profile".** Not built.

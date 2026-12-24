@@ -7,6 +7,7 @@
 > - **No new recordings.** S1, B5 and `s3` are dropped, so objective 3 (better detection) is too: only real-voice scam calls could move it. Detection stays on `s1`. **Rule 3** decides whether `s4` (`s1`'s recipe on `asr1`) replaces it for a better transcript, with no new claim about detection.
 > - **Real speech for the fine-tuning comes from YouTube conversations instead** (`data_gen/youtube.py`), next to VietMed. B3 below is updated. These clips are never used to train detection: without scams among them, they would teach "real voice = safe" again (T26).
 > - The branch is `rebuild-tauri-app`, not `sprint-dec25`.
+> - **Fri 25 Dec, 00:07: the demo runs on `s4`.** The user chose it, after the Thu 22:00 freeze. `asr1` passed rule 1 (VietMed_009 WER 15.4% → 10.1%, synthetic val 28.3% → 12.0%). For rule 3, synthetic val recall is 76/76 and false alarms are 2.6% in the training log (`s1` 1.3%) and 6/77 in the full report (`s1` 10/77). **One demo call fails:** `s4` never alerts on rp-017 (fake bank, peak 40), which `s1` catches at 6 s. So rp-017 leaves the demo. No better detection is claimed.
 **Module details stay in their own specs:** [SPEC-msg-check.md](SPEC-msg-check.md), [SPEC-live-app.md](SPEC-live-app.md), [SPEC-model.md](SPEC-model.md). This file says what to finish, who does it, by when, and how we decide it is good enough.
 
 ## Objective
@@ -72,8 +73,8 @@ For 2 and 3, the promise is a trained model and an honest comparison. A better n
 - Saves a checkpoint every 500 steps, resumes, and stops itself after 5 h, so that the whole job (about 9 h) fits Kaggle's 12 h session. Every 500 steps it measures WER on the first 10 min of VietMed_009 and keeps the best.
 - [x] Test with the tiny model: loss falls on 4 windows, resume works, and the merged model gives the same logits as the LoRA model.
 - [x] Pilot on the laptop (RTX 4060, 48 min, 10 h of real speech, no synthetic calls): WER on all of VietMed_009 **15.4% → 10.5%** (`runs/asr-pilot`). The synthetic half of rule 1 is still open: that data is only on Kaggle.
-- [ ] A 200-step timing run before the long one: `finetune.sh 200`.
-- [ ] WER of `asr1` on all of VietMed_009 and on synthetic val: `finetune.sh` ends with it (`asr1/report-wer-val.md`). Read **only the WER**: it runs with `s1`'s heads, which don't fit the new speech model.
+- [x] A 200-step timing run before the long one: `finetune.sh 200`.
+- [x] WER of `asr1` on all of VietMed_009 and on synthetic val: `finetune.sh` ends with it (`asr1/report-wer-val.md`). Read **only the WER**: it runs with `s1`'s heads, which don't fit the new speech model.
 
 **B4. Let the heads use the new speech model (Tue–Wed).**
 - [x] `train.py --backbone <folder>` (default: today's PhoWhisper), with a **separate cache folder** per speech model. Old cached outputs are wrong for a new one.
@@ -92,7 +93,7 @@ For 2 and 3, the promise is a trained model and an honest comparison. A better n
 
 **B7. Measure and fix the image check (Wed–Thu).**
 - [x] `python -m msg_check.evaluate samples/messages` prints QR codes read, scams alerted, false alarms, and the misses.
-- [ ] Add our own written examples of official messages (normal and fake) to the text classifier's training data. Never use the test images for this.
+- [x] Add our own written examples of official messages (normal and fake) to the text classifier's training data. Never use the test images for this.
 - [ ] If scam QR codes are missed because `brand_mismatch` doesn't alert, make it alert, provided no normal image then alerts. Tell FE and update the flag table.
 
 **B8. Serve and check speed (Thu evening).**

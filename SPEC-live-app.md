@@ -63,7 +63,7 @@ Endpoints are also documented automatically at `/docs` (FastAPI OpenAPI page). T
 ```powershell
 pip install -e .[app,dev]
 python -m live_app --stub --port 8000                       # API with fake detector, for frontend development
-python -m live_app --ckpt runs/s1 --port 8000               # real model (stage 1 for the demo, decision 19)
+python -m live_app --ckpt runs/s4 --port 8000               # real model (the demo's, decision 22)
 python -m live_app.replay samples/rp-001.m4a --token dev   # --url defaults to ws://127.0.0.1:8000/ws/call; --caller optional
 pytest -q tests/live_app
 ```
