@@ -222,14 +222,6 @@ Every task also needs `pytest -q` and `ruff check .` to pass.
 **Size:** M
 
 ### T18: Stage 2 training (LoRA joint): cut for the Nov 21 deadline (decision 19), after the demo
-**Update (2026-12-22, decision 21): transcript-only fine-tuning, code done.** `scam_model/finetune.py` (LoRA r = 16 on the decoder's and the top 4 encoder layers' attention), `data_gen/youtube.py` (VietSuperSpeech clips PhoWhisper agrees with within 15% WER; 68% of the clips of the first 12 videos passed), `notebooks/finetune.sh` (data, training and WER report in one Kaggle job), `train.py --backbone`. Two problems found on the real model:
-- 16 windows at once need about 14 GB: a batch now goes through in groups of 4 (4.9 GB).
-- `targets()` as labels trained the text format, not the words: WER went from 9.6% to 17.6% in 50 steps (1 min of VietMed_009). Labels now follow PhoWhisper's own format, and the loss starts at 0.55 instead of 2.0.
-
-**Pilot (2026-12-22, RTX 4060, 700 steps in 48 min, VietMed + 60 YouTube calls, no synthetic):** WER on VietMed_009 15.4% → 10.5% through `evaluate.py`; on its first 10 min 14.2% → 10.8% (step 350) → 10.3% (step 700). VietMed_009 is medical phone speech like most of the training data, so other calls may gain less.
-
-The original plan (joint, with the hook and risk losses) stays below, not planned.
-
 **Description:** Add stage 2: LoRA on decoder attention and top encoder layers, plain-speech mix (Common Voice vi), all three losses. Run it on Kaggle.
 **Acceptance criteria:**
 - [ ] Val WER not worse than the untuned backbone; val risk/hook metrics improve over stage 1
@@ -292,7 +284,6 @@ Risk: every real voice in training is normal, so the model may learn "real voice
 **Size:** S
 
 ### T27: Role-play training calls + retrain (added 2026-11-15)
-**Dropped 2026-12-22 (decision 21):** no new recordings; detection stays at `s1`'s level.
 **Description:** T26's fix: real-voice scams in training. 20 new calls from `tasks/recording-brief.md` (rp-021–040, 14 scam / 6 normal, `train`, speakers outside the 20 test calls). Originally due 2026-11-16; the team is recording them now (2026-12-02). Train the s1 recipe with them added, as `s3`.
 **Selection rule (fixed 2026-11-15, before any s3 number):** `is_val` holds out rp-021 (fake_police), rp-029 (relative_emergency), rp-032 (fake_telco), all scam, and rp-039 (normal). The demo switches to s3 only if (1) s3 alerts on at least as many of those 3 val scams as s1, and no more of rp-039, and (2) its synthetic val false alarms rise by at most 5 points over s1's 1.3%. Otherwise the demo stays on s1. The 20 test calls are scored once, after the pick, and reported as the real-voice test.
 **Runbook:**
@@ -377,7 +368,7 @@ Risk: every real voice in training is normal, so the model may learn "real voice
 
 ## Phase 3b: Message and QR check (added 2026-10-29; CPU only, parallel with Phase 2)
 
-**Built 2026-12-22** (they were cut for the Nov 21 demo): `POST /check/image` works end to end from both apps. Results and known weaknesses are in SPEC-msg-check.md "Behaviour". Still open: the criteria that need `samples/messages/`, which never arrived, and with them `msg_check.evaluate`. Don't quote accuracy for real screenshots until then.
+**Cut for the Nov 21 demo (2026-11-15):** T24 and T25 are not built and the frontend plan dropped image check; both stay open for after the demo. The pitch mentions it as the roadmap, not as a feature.
 
 A subscriber reports a suspicious message or QR code to the operator as an image (a screenshot or a photo). The backend says what any QR code in it really does, reads the message text, and scores it. This is separate from the call model: off-the-shelf OCR, a small text classifier and link/QR rules, served by the same FastAPI server.
 
@@ -395,8 +386,8 @@ A subscriber reports a suspicious message or QR code to the operator as an image
 
 **Acceptance criteria:**
 - [ ] Every QR code in the team's test images is decoded, photos included
-- [x] VietQR parsing and checksum tested on generated codes with invented accounts; each link rule has a passing and a failing test
-- [x] Bad token, a non-image body and an oversized body are rejected cleanly; `/docs` shows the endpoint
+- [ ] VietQR parsing and checksum tested on generated codes with invented accounts; each link rule has a passing and a failing test
+- [ ] Bad token, a non-image body and an oversized body are rejected cleanly; `/docs` shows the endpoint
 **Verification:** `pytest -q tests/msg_check`; manual: `curl --data-binary @q-001.png -H "Content-Type: image/png" "http://localhost:8000/check/image?token=dev"`
 **Dependencies:** T15
 **Files:** `SPEC-msg-check.md`, `msg_check/qr.py`, `msg_check/links.py`, `live_app/server.py`, `tests/msg_check/test_qr.py`, `pyproject.toml` (`[msg]` extra, `msg_check*` package)
@@ -411,7 +402,7 @@ A subscriber reports a suspicious message or QR code to the operator as an image
 **Acceptance criteria:**
 - [ ] OCR spike table (CER, s/image) in `runs/ocr-spike/report.md`; the chosen engine takes ≤ 5 s per screenshot on CPU
 - [ ] Team test screenshots: ≥ 80% of scams alerted, ≤ 20% false alarms (the call targets); held-out vietkemmai accuracy reported
-- [x] Classifier tested on a tiny fixed training set, the pipeline with a fake OCR; the endpoint returns all fields
+- [ ] Classifier tested on a tiny fixed training set, the pipeline with a fake OCR; the endpoint returns all fields
 **Verification:** `pytest -q tests/msg_check`; `python -m msg_check.evaluate samples/messages`
 **Dependencies:** T24, team test images
 **Files:** `msg_check/ocr.py`, `msg_check/text.py` (train + score), `msg_check/evaluate.py`, `live_app/server.py`, `tests/msg_check/test_text.py`

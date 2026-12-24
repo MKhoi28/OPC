@@ -96,7 +96,7 @@ def test_empty_call_summary():
     assert summary(s) == {
         "type": "summary", "call_id": s.call_id, "caller": None, "callee": None, "active": True,
         "max_call_risk": 0, "alert_at_s": None, "started_at": s.started_at, "duration_s": 0.0,
-        "hooks": [], "reported": False, "decision": None, "transcript": "", "windows": [],
+        "hooks": [], "transcript": "", "windows": [],
     }  # fmt: skip
 
 

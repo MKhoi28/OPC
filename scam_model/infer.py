@@ -55,16 +55,14 @@ class ScamDetector(Detector):
         p = Path(path)
         ck = torch.load(p / "best.pt" if p.is_dir() else p, map_location="cpu")
         dtype = torch.float16 if device.startswith("cuda") else torch.float32
-        tuned = (p if p.is_dir() else p.parent) / "backbone"  # a run with its own speech model
-        backbone = tuned if tuned.is_dir() else ck["backbone"]
-        whisper = WhisperForConditionalGeneration.from_pretrained(backbone, torch_dtype=dtype)
+        whisper = WhisperForConditionalGeneration.from_pretrained(ck["backbone"], torch_dtype=dtype)
         net = ScamWhisper(whisper)  # the heads stay fp32, as in training
         net.acoustic = ck.get("acoustic", True)
         missing, unexpected = net.load_state_dict(ck["heads"], strict=False)
         bad = [k for k in missing if not k.startswith("whisper.")] + unexpected
         if bad:
             raise ValueError(f"{path} doesn't match the network's heads: {bad}")
-        proc = WhisperProcessor.from_pretrained(backbone)
+        proc = WhisperProcessor.from_pretrained(ck["backbone"])
         return cls(net.to(device).eval(), proc, device)
 
     def transcribe(self, enc: Tensor, prev: tuple[str, ...]) -> list[str]:

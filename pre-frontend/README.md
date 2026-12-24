@@ -1,48 +1,28 @@
-# TraceOn apps
+# TraceOn Frontend
 
-One Tauri 2 app (Vue 3, TypeScript, Tailwind) with two pages. Both talk to the `live_app` server (`SPEC-live-app.md`, `SPEC-msg-check.md`).
+Two pages in one Vite app, both talking to the `live_app` server (OPC repo, `SPEC-live-app.md` "API contract"):
 
-| Page | For | What it does |
-|---|---|---|
-| `admin.html` | The operator's fraud team | Streams a recording or the microphone as a call, shows its risk, alert and transcript live, keeps the review queue, checks reported images |
-| `index.html` | The subscriber | Consent switch, full-screen warning during a scam call, call log, report to the operator, image and QR check |
+- `index.html`: the subscriber app (what Tauri ships). Polls `GET /calls?callee=<my number>` every 2 s and shows a full-screen warning while a call to this number has alerted.
+- `admin.html`: the operator console. Streams an audio file over `WS /ws/call` at real-time pace (standing in for the network's audio feed), shows the live transcript with flagged phrases, the risk gauge and the alert, and a review queue from `GET /calls`.
 
-On a computer the app opens both, side by side, with one shared connection. On a phone it opens only the subscriber's page.
+Shared code is in `src/api/`: `types.ts` (the server contract), `client.ts` (settings, REST, WebSocket), `audio.ts` (file to 16 kHz PCM16), `mapping.ts` (server data to the screens' types, hook labels).
 
-## Run
-Start the server first, in the repo root: `python -m live_app --stub` (no GPU; replays a script and alerts at 8 s on any audio).
+## Run against the stub backend (no GPU)
+In the OPC repo: `python -m live_app --stub` (http://127.0.0.1:8000, token `dev`, alerts at 8 s on any audio). Then here:
 
 ```
 pnpm install
-pnpm tauri dev      # the desktop app; needs Rust (rustup.rs) and, on Windows, the MSVC build tools
-pnpm dev --host     # or in browsers: http://localhost:1420/admin.html and http://<this computer>:1420/ on a phone
-pnpm test
+pnpm dev        # http://localhost:1420/ (phone) and http://localhost:1420/admin.html (console)
+pnpm test       # src/api/mapping.test.ts
 ```
 
-In the console: choose an audio file, "Phát cuộc gọi". In the subscriber's page: turn protection on. "Thuê bao nhận" in the console must be the number in the subscriber's "Cài đặt" (both start as 0987654321).
+Turn the phone's toggle on. In the console, pick an audio file and set "Thuê bao nhận" to the phone's number (default `0987654321` on both).
 
-For another server, enter its address and token under the connection button (console) or "Cài đặt", "Kết nối máy chủ" (subscriber). The server must list the page's origin in `ALLOWED_ORIGINS`; localhost:1420 and the Tauri app are there by default.
+## Against the Kaggle server
+`notebooks/serve.sh` prints a `https://<words>.trycloudflare.com` URL and a token; both change on every start.
+- Console: the gear icon, top right.
+- Phone: open the menu, tap "TraceOn 0.1" five times (developer menu), set server, token and the subscriber number, then "Kiểm tra kết nối".
 
-## Build
-```
-pnpm tauri build --bundles nsis     # Windows installer, in src-tauri/target/release/bundle/nsis/
-```
+Allowed origins by default: `http://localhost:1420`, `http://tauri.localhost`, `tauri://localhost`. Anything else (a deployed console) needs `ALLOWED_ORIGINS` on the server. The server takes 3 calls at once.
 
-Android needs JDK 17+, the Android SDK and its NDK (`JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`). The Android project is generated, not kept in git:
-```
-pnpm tauri android init
-pnpm tauri icon src-tauri/icons/icon.json         # puts our icon in the Android project
-pnpm tauri android build --debug --apk --target aarch64    # a debug build may use http:// servers; a release build needs https://
-adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
-```
-`tauri icon` also fills `src-tauri/icons/` with sizes we don't use: don't commit them. `build.rs` makes our changes to the generated Android project: vibration, the camera, and the dark launch screen and status bar.
-
-On a phone, "Chọn ảnh tin nhắn hoặc mã QR" opens the gallery and "Chụp ảnh" the camera. The app shrinks photos over 5 MiB or 25 megapixels before sending them.
-
-## Brand
-Colours are the TraceOn palette, named in `src/shared/style.css`. `public/logo.svg` is the logo for dark backgrounds; `public/icon.svg` is the same logo on Navy Night, the source of the app icons. Android shows only the middle of its icon, so it has its own drawing with more room, `src-tauri/icons/android-foreground.svg`.
-
-## Code
-- `src/shared/`: `types.ts` (the server's messages), `api.ts` (settings, HTTP), `stream.ts` (call audio over WebSocket), `format.ts` (words, queue order, highlighting), and the parts both pages use.
-- `src/console/`, `src/phone/`: one folder per page.
-- `src-tauri/`: opens the windows. It has no commands and grants the pages no system access.
+`src/data/mockCalls.ts` is no longer used by the app; its extra fields (deepfake score, carrier, community reports) are things the backend does not measure, so don't show them in the demo.

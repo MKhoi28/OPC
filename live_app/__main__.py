@@ -10,14 +10,13 @@ import argparse
 import logging
 import os
 import re
-import threading
 
 import uvicorn
 
 from live_app.server import create_app
 from scam_model.detector import Detector, StubDetector
 
-# pre-frontend: Vite dev (fixed port 1420), the Tauri app on Android/Windows, iOS/macOS
+# TraceOn-Frontend: Vite dev (Tauri's fixed port 1420), the Tauri app on Android/Windows, iOS/macOS
 ORIGINS = "http://localhost:1420,http://tauri.localhost,tauri://localhost"
 TOKEN_IN_URL = re.compile(r"token=[^&\s\"]+")
 
@@ -30,19 +29,6 @@ class RedactToken(logging.Filter):
         if "token=" in msg:
             record.msg, record.args = TOKEN_IN_URL.sub("token=***", msg), ()
         return True
-
-
-def warm_up_images() -> None:
-    """Load the image check's models in the background, and say so if a part is missing."""
-    try:
-        from msg_check import check, text
-
-        check.warm_up()
-    except ImportError as e:
-        print(f"image check is off ({e}): pip install -e .[msg]")
-        return
-    scoring = "" if text.model() else f" without text scoring: {text.DATASET} is missing"
-    print(f"image check ready{scoring}")
 
 
 def main() -> None:
@@ -76,7 +62,6 @@ def main() -> None:
     # access_log off: it would print the token from every /calls/...?token=... URL
     config = uvicorn.Config(app, host=args.host, port=args.port, access_log=False)
     logging.getLogger("uvicorn.error").addFilter(RedactToken())  # after Config sets up logging
-    threading.Thread(target=warm_up_images, daemon=True).start()
     uvicorn.Server(config).run()
 
 

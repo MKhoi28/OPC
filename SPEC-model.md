@@ -51,7 +51,6 @@ Training and the demo both run on **Kaggle GPUs** (T4 ×2 or P100, 16 GB). The o
 
 **Stage 1 (heads only):** encoder and decoder frozen. Train head 2a, pooling, GRU, and risk layer.
 **Stage 2 (joint):** LoRA (r = 16) on decoder attention and the top encoder layers, plus all heads. **Not in the current demo (decisions 19, 20).**
-**Transcript first (decision 21, `finetune.py`):** instead of the joint stage 2, LoRA trains with the transcript loss only, on 70% real speech (VietMed + YouTube conversations) and 30% synthetic calls; the 40% cap above protects the risk heads, which don't train here. Labels follow PhoWhisper's own format (no space before the first word, a full stop at the end). The merged model then replaces the backbone, and stage 1 retrains the heads on it (`train.py --backbone`).
 **Demo (decision 19): stage 1 only.** Since nothing in the backbone trains, its outputs per window (the window's real encoder frames + teacher-forced decoder states, fp16) are computed once on Kaggle and cached, with one random offset per call; the heads then train on the cache for many epochs in minutes. The transcript is zero-shot PhoWhisper-medium (T2: 15.4% WER on 2 s phone windows). VietMed train calls train the risk as normal calls, with no hook loss (T26, 2026-11-13: the first checkpoint, trained on TTS voices only, alerted on both VietMed test calls). Its test calls stay the WER test.
 Kaggle sessions cap at 12 h and ~30 GPU-h/week, so `train.py` checkpoints every N steps and can resume.
 
@@ -107,8 +106,7 @@ class StubDetector(Detector): ...   # deterministic fake for live-app developmen
 pip install -e .[train,dev]
 python -m scam_model.spike --parquet data/raw/vietmed/test.parquet --condition Tel --minutes 30 --sizes small,medium --out runs/spike   # T2; parquet = VietMed test split from HF
 python -m scam_model.train --data data/synthetic data/roleplay --cache cache --out runs/s1   # stage 1: cache, then heads
-python -m scam_model.finetune --data data/synthetic data/real data/youtube --out runs/asr1   # speech model (decision 21); Kaggle: notebooks/finetune.sh
-python -m scam_model.train --data data/synthetic --backbone runs/asr1/backbone --cache cache --out runs/s4   # heads for it; never with data/youtube or data/real (T26)
+# stage 2 (LoRA) is not in the current demo (decisions 19, 20)
 python -m scam_model.evaluate --ckpt runs/s1 --data data/real data/roleplay --split test --report runs/s1/report-real.md   # synthetic: on Kaggle, end of train.sh
 python -m scam_model.bench --ckpt runs/s1 --data data/roleplay --device cuda   # latency per 2 s window (test calls of --data)
 pytest -q tests/scam_model
@@ -120,8 +118,7 @@ pytest -q tests/scam_model
 scam_model/
   net.py         ScamWhisper module: PhoWhisper-medium encoder + decoder, hook head, pooling, GRU, risk head
   windows.py     cut calls into training windows + targets; role-play/synthetic sampler
-  train.py       stage 1: cache the backbone's outputs, train the heads, checkpoint + resume
-  finetune.py    LoRA on the transcript only, val WER, merge into a normal PhoWhisper folder
+  train.py       stage 1 / stage 2 loops, loss weights, checkpoint + resume
   evaluate.py    call-level WER, hook F1, recall/false-alarm at threshold 75, report
   bench.py       latency benchmark
   spike.py       T2 backbone comparison (WER + latency); kept to reproduce the decision

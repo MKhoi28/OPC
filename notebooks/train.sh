@@ -14,28 +14,15 @@
 # train.py flags in ARGS; calls of newly attached datasets (data/real) are cached first:
 #   !PREV=/kaggle/input/<output with cache/> RUN=s2 bash $(find /kaggle/input -name train.sh)
 #   !RUN=s2-words ARGS=--words-only bash $(find /kaggle/input -name train.sh)
-# To train the heads for a fine-tuned speech model, attach finetune.sh's output and name its run:
-#   !ASR=asr1 RUN=s4 bash $(find /kaggle/input -name train.sh)
-# HF_TOKEN must be set (PhoWhisper is gated): see the first cell in finetune.sh.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)  # the bundle: code/, scripts/, voices/
 OUT=/kaggle/working
 LIMIT=${1:-}
 RUN=${RUN:-s1}
-BACKBONE=
-if [ -n "${ASR:-}" ]; then
-  BACKBONE=$(find /kaggle/input -type d -path "*/$ASR/backbone" | head -1)
-  if [ -z "$BACKBONE" ]; then
-    echo "no $ASR/backbone under /kaggle/input: attach finetune.sh's output" >&2
-    exit 1
-  fi
-fi
 
 pip install -q soundfile jiwer
-# every attached dataset root with a train split: synthetic/, and roleplay/ once it exists. Never
-# youtube/ (finetune.sh's output): its calls would train as normal ones (T26)
-DATA=$(find /kaggle/input -path '*/train/manifest.csv' -not -path '*/youtube/*' -printf '%h\n' \
-  | xargs -r -n1 dirname | sort -u)
+# every attached dataset root with a train split: synthetic/, and roleplay/ once it exists
+DATA=$(find /kaggle/input -path '*/train/manifest.csv' -printf '%h\n' | xargs -r -n1 dirname | sort -u)
 echo "datasets: $DATA"
 if [ -n "${PREV:-}" ]; then
   for d in cache "$RUN"; do
@@ -47,10 +34,7 @@ fi
 cd "$ROOT/code"  # python -m finds scam_model here, nothing to install
 # shellcheck disable=SC2086  # one argument per dataset root / per flag
 python -m scam_model.train --data $DATA --cache "$OUT/cache" --out "$OUT/$RUN" ${ARGS:-} \
-  ${BACKBONE:+--backbone "$BACKBONE"} ${LIMIT:+--limit "$LIMIT"}
-if [ -n "$BACKBONE" ] && [ -z "$LIMIT" ]; then
-  cp -r "$BACKBONE" "$OUT/$RUN/"  # Detector.load() takes the speech model from the run folder
-fi
+  ${LIMIT:+--limit "$LIMIT"}
 if [ -z "$LIMIT" ]; then
   for split in val test; do
     # shellcheck disable=SC2086

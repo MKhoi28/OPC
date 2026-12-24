@@ -1,5 +1,0 @@
-{
-  "app": {
-    "windows": [{ "label": "phone", "url": "index.html", "title": "TraceOn", "backgroundColor": "#0f1b3d" }]
-  }
-}
