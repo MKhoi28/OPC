@@ -79,7 +79,6 @@ data_gen/
   scripts.py     prompt + JSON schema for the LLM; validation of each script
   render.py      phrase-by-phrase TTS, concatenation with natural pauses, augmentation, alignment, meta.json
   public.py      convert VietMed into the dataset format (stitched recordings, label null)
-  youtube.py     YouTube conversations for the speech fine-tuning: keeps clips PhoWhisper agrees with
   roleplay.py    convert team recordings into the dataset format (used once recordings exist)
   check.py       dataset stats and integrity checks
   taxonomy.py    hook and pattern lists (single source of truth, imported by scam_model)

@@ -7,7 +7,7 @@ One model listens to a call in 2 s windows and, in a **single forward pass**, wr
 | `data-gen` | LLM-written scam/normal call scripts with hook labels → Vietnamese TTS audio (two voices) → phone-line augmentation → dataset with phrase and word timings. Also defines the format for the team's role-played test calls. | — | [SPEC-data-gen.md](SPEC-data-gen.md) |
 | `model` | Two-head model (PhoWhisper encoder + transcript decoder + risk head + call memory), Colab/Kaggle training, evaluation, exported checkpoint with an `analyze()` interface | `data-gen` | [SPEC-model.md](SPEC-model.md) |
 | `live-app` | **Backend service**: WebSocket audio stream → 2 s windows → inference → streamed results (transcript, risk, flags, alert at 75, summary export), hosted on Kaggle behind a tunnel. A teammate builds the frontend against its API contract. | `model` | [SPEC-live-app.md](SPEC-live-app.md) |
-| `msg-check` | Reported images → every QR code decoded (links, VietQR payments) and checked; message screenshots → OCR text → scam risk with reasons. CPU only, served by `live-app` at `POST /check/image` (decision 18) | — | [SPEC-msg-check.md](SPEC-msg-check.md) |
+| `msg-check` | Reported images → every QR code decoded (links, VietQR payments) and checked; message screenshots → OCR text → scam risk with reasons. CPU only, served by `live-app` at `POST /check/image` (decision 18) | — | `SPEC-msg-check.md` (written in T24) |
 
 **Build order:** `data-gen` → `model` → `live-app`. `live-app` can start early against a stub `analyze()`.
 
@@ -38,7 +38,6 @@ One model listens to a call in 2 s windows and, in a **single forward pass**, wr
 | 18 | Scope widened (teammates): also check **message screenshots (OCR)** and **QR codes** that subscribers report as images. Separate from the call model (CPU, off-the-shelf OCR + a small text classifier + link/QR rules), same server: `POST /check/image` (module `msg-check`, T24, T25) | 2026-10-29 |
 | 19 | **Deadline moved to 2026-11-21** (app finished; buffer Nov 19–21). To fit: stage 2 (LoRA, T18) is cut, so the backbone stays frozen and the transcript is zero-shot PhoWhisper-medium (~15% WER on phone windows, T2); the heads train on backbone outputs cached once (SPEC-model). Detection targets (decision 5) unchanged | 2026-10-29 |
 | 20 | **Presentation date open** (the Nov 21 date no longer applies). The demo is ready on `s1` and stays frozen; improvements (T27 role-play training calls → `s3`, then stage 2 and message check) replace it only if they win under their fixed selection rules | 2026-12-02 |
-| 21 | **Speech model fine-tuned on real conversations from YouTube** (VietSuperSpeech) and VietMed, transcript loss only. **No new role-play recordings**, so T27 and `s3` are dropped and detection stays at `s1`'s level | 2026-12-22 |
 
 **Open question (team):** the first meeting also lists **network/graph analysis** (e.g. one number making many outbound calls), which no spec covers yet. Options: a simulated demo on fake call records, or pitch-only. In the pitch it is the scale story: cheap graph signals pick the suspicious calls, the audio model confirms them.
 
@@ -58,7 +57,6 @@ Licenses must be re-checked on each model's Hugging Face page before use. PhoWhi
 | `leduckhai/VietMed` (HF) | Medical speech, 8 kHz, ~16 h labelled; conditions include **`Tel` (telephone, ~64 min in test)**. Utterance file names hold start/end times, so whole recordings can be stitched back together. → transcript head + **WER benchmark (`Tel`)** | MIT (confirmed on HF) |
 | Common Voice vi (Mozilla) | Many speakers → voice-cloning references for TTS + plain-speech mix | CC0 |
 | Bud500 (HF) | Extra spontaneous speech for the transcript head, if needed | CC BY-NC-SA 4.0 (research only) |
-| `thanhnew2001/VietSuperSpeech` (HF) | YouTube talk shows (about 245 h of clips). Its transcripts were written by another speech model, so only clips PhoWhisper agrees with are used → speech fine-tuning | MIT on the card, but the uploader doesn't own the recordings: treat as research only |
 
 Non-commercial licenses are acceptable for the competition prototype, but **must be replaced before any commercial use**.
 
@@ -74,18 +72,15 @@ What the operator would ship, and what has to change first. "Verify" means the l
 | VieNeu-TTS v3 Turbo | Renders synthetic calls | Apache 2.0 | Yes | — |
 | Common Voice vi | Voice-cloning references | CC0 | Yes | — |
 | `leduckhai/VietMed` | Real normal speech, WER benchmark | MIT (confirmed on HF) | Yes | — |
-| `thanhnew2001/VietSuperSpeech` | Speech fine-tuning (only if `asr1` ships) | MIT on the card; the videos belong to their channels | **No** | The operator's own recorded calls, with consent; same code, one run |
 | Bud500 | Listed as a fallback, not used | CC BY-NC-SA 4.0 | No | Stays unused |
 | Team role-play recordings | Test set, demo | Ours; speakers consented to the competition | Only for what the consent covers | New consent wording before commercial use, or operator-recorded calls |
 | Gemini API (`gemini-flash-latest`) | Writes synthetic scripts (offline, no client data) | Google API terms (verify: paid vs free tier, and the no-competing-models clause) | Yes on the paid tier; the free tier lets Google use prompts | Paid tier, or an open LLM (Qwen, Apache 2.0) |
 | Python stack: torch, numpy, scipy, soundfile, uvicorn, websockets (BSD-3); transformers, peft, datasets, safetensors, jiwer, google-genai (Apache 2.0); fastapi (MIT) | Training and serving | Permissive (verify versions in the final build) | Yes | — |
 | ffmpeg | Decodes files in the replay client and data converters only; not in the server | LGPL or GPL, depending on the build | Yes if not shipped; the operator's audio feed sends PCM | Ship none, or an LGPL build |
 | Kaggle + cloudflared quick tunnel | Demo hosting only | Kaggle terms; cloudflared Apache 2.0 (quick tunnels are for testing, no SLA) | Demo only | Operator's own GPU servers inside their network; no tunnel |
-| Message check: EasyOCR, OpenCV (Apache 2.0); scikit-learn (BSD-3); Pillow (HPND); ChongLuaDao blocklist (CC0) | Reads and checks reported images | Permissive (verify versions, and the EasyOCR model weights) | Yes | A live blocklist feed: this copy stopped in April 2025 |
-| Message check: text classifier | Scores message text | Trained on vietkemmai `scamtext_dataset.txt` (non-commercial) at every start | **No** | Train on the operator's own reported messages |
-| Apps: Tauri, Vue, Vite, Tailwind (MIT, Tauri also Apache 2.0), lucide (ISC), Be Vietnam Pro font (OFL 1.1) | Console and subscriber app | Permissive | Yes | — |
+| Message check (T24 QR, T25 OCR) | Not built; not in the demo | ChongLuaDao blocklist CC0; OCR engine not chosen | — | Check the OCR engine's license when T25 resumes |
 
-**Summary for the pitch:** the runtime stack (PhoWhisper, FastAPI, torch) is commercially clean. Two training-time inputs are non-commercial (MMS timings, scamtext style examples); both have a named permissive replacement, after which the model is retrained once. The message check's text classifier is trained on the same scamtext file and needs the operator's own messages. The demo hosting is replaced by the operator's own servers.
+**Summary for the pitch:** the runtime stack (PhoWhisper, FastAPI, torch) is commercially clean. Two training-time inputs are non-commercial (MMS timings, scamtext style examples); both have a named permissive replacement, after which the model is retrained once. The demo hosting is replaced by the operator's own servers.
 
 **No public Vietnamese scam-call audio exists** (checked 2026-10-26). Until role-play is recorded, scam detection can only be measured on held-out synthetic calls, and real-voice accuracy is unknown.
 

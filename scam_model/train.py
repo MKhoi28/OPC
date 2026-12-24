@@ -6,7 +6,6 @@ python -m scam_model.train --data data/synthetic data/roleplay --cache cache --o
 Step 1 caches every train call not cached yet: GPU, one file per call, so a stopped run resumes.
 Step 2 trains the heads and resumes from <out>/last.pt. --limit N caches N calls and stops, to time
 the backbone before the full run.
---backbone runs/asr1/backbone trains the heads for a fine-tuned speech model (finetune.py).
 """
 
 from __future__ import annotations
@@ -77,19 +76,13 @@ def cache_call(net: ScamWhisper, fe, tok, call: Call, batch: int = 8) -> dict:
     }
 
 
-def cache_dir(root: Path, backbone: str) -> Path:
-    """Each speech model has its own cache: heads trained on another model's outputs are wrong.
-    runs/asr1/backbone -> <root>/asr1."""
-    return root if backbone == BACKBONE else root / Path(backbone).resolve().parent.name
-
-
-def build_cache(calls: list[Call], cache: Path, device: str, backbone: str = BACKBONE) -> None:
+def build_cache(calls: list[Call], cache: Path, device: str) -> None:
     from transformers import WhisperForConditionalGeneration, WhisperProcessor
 
-    proc = WhisperProcessor.from_pretrained(backbone)
+    proc = WhisperProcessor.from_pretrained(BACKBONE)
     tok = proc.tokenizer
     tok.set_prefix_tokens(language="vi", task="transcribe", predict_timestamps=False)
-    whisper = WhisperForConditionalGeneration.from_pretrained(backbone)
+    whisper = WhisperForConditionalGeneration.from_pretrained(BACKBONE)
     net = ScamWhisper(whisper.half() if device == "cuda" else whisper).to(device).eval()
     cache.mkdir(parents=True, exist_ok=True)
     t0, done = time.monotonic(), 0
@@ -194,14 +187,10 @@ def fit(
     device: str,
     seed: int = 0,
     acoustic: bool = True,
-    backbone: str = BACKBONE,
-    names: set[str] | None = None,
 ) -> None:
     """Train the heads; resume from <out>/last.pt. Saves last.pt and the lowest-val-risk-loss
-    best.pt every eval_every steps. acoustic=False: words only (T26 ablation). names: the calls to
-    use; a cache copied from an earlier run may hold others (None = all of them)."""
-    files = [p for p in sorted(cache.glob("*.pt")) if names is None or p.stem in names]
-    calls = [torch.load(p) for p in files]
+    best.pt every eval_every steps. acoustic=False: words only (T26 ablation)."""
+    calls = [torch.load(p) for p in sorted(cache.glob("*.pt"))]
     val = [c for c in calls if is_val(c["call_id"])]
     train = [c for c in calls if not is_val(c["call_id"])]
     pool = [Call(Path(c["call_id"]), c, c["duration_s"]) for c in train]
@@ -245,7 +234,7 @@ def fit(
         m = evaluate(net, val, device) if val else {}
         if m and m["val_risk_loss"] < best:
             best = m["val_risk_loss"]
-            ckpt = {"backbone": backbone, "heads": head_state(net), "acoustic": acoustic,
+            ckpt = {"backbone": BACKBONE, "heads": head_state(net), "acoustic": acoustic,
                     "step": step, **m}  # fmt: skip
             torch.save(ckpt, out / "best.pt")
         train_loss = total / (step % eval_every or eval_every)
@@ -269,23 +258,19 @@ def main() -> None:
     ap.add_argument("--steps", type=int, default=2000)
     ap.add_argument("--eval-every", type=int, default=100)
     ap.add_argument("--words-only", action="store_true", help="no acoustic pool (T26 ablation)")
-    ap.add_argument("--backbone", default=BACKBONE, help="a finetune.py <out>/backbone folder")
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    cache = cache_dir(args.cache, args.backbone)
-    calls = train_calls(args.data)
-    todo = [c for c in calls if not (cache / f"{c.dir.name}.pt").exists()]
+    todo = [c for c in train_calls(args.data) if not (args.cache / f"{c.dir.name}.pt").exists()]
     if todo[: args.limit]:
-        build_cache(todo[: args.limit], cache, device, args.backbone)
+        build_cache(todo[: args.limit], args.cache, device)
     if args.limit:
         return
     from transformers import WhisperConfig
 
-    config = WhisperConfig.from_pretrained(args.backbone)
-    fit(cache, args.out, config, args.steps, args.eval_every, device,
-        acoustic=not args.words_only, backbone=args.backbone,
-        names={c.dir.name for c in calls})  # fmt: skip
+    config = WhisperConfig.from_pretrained(BACKBONE)
+    fit(args.cache, args.out, config, args.steps, args.eval_every, device,
+        acoustic=not args.words_only)  # fmt: skip
 
 
 if __name__ == "__main__":

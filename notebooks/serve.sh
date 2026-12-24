@@ -7,7 +7,6 @@
 # One cell. It runs for as long as the server does, so keep the tab open:
 #   !RUN=s1 bash $(find /kaggle/input -name serve.sh)
 # ALLOWED_ORIGINS: the frontend's origin(s), comma-separated (default: TraceOn-Frontend in dev and in the Tauri app).
-# HF_TOKEN: needed if the run has no backbone/ of its own (PhoWhisper is gated): see finetune.sh.
 # API_TOKEN: set it to keep one token across restarts; unset, a new random one is printed.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)  # the bundle: code/, scripts/, voices/
@@ -23,7 +22,7 @@ fi
 export API_TOKEN=${API_TOKEN:-$(python -c 'import secrets; print(secrets.token_urlsafe(16))')}
 export ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:1420,http://tauri.localhost,tauri://localhost}
 
-pip install -q soundfile fastapi "uvicorn[standard]" websockets easyocr
+pip install -q soundfile fastapi "uvicorn[standard]" websockets
 CF=/tmp/cloudflared  # not in /kaggle/working: it would land in the notebook's output
 if [ ! -x "$CF" ]; then
   wget -q -O "$CF" \
