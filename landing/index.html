@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TraceOn: hear the scam before the money moves</title>
+    <meta name="description" content="TraceOn listens to a phone call as it happens and warns you when the words turn into a scam. A project by The TraceOn Team for OISP Presentation Contest 2026." />
+    <meta name="theme-color" content="#0f1b3d" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar wrap">
+      <a href="#main"><img src="/logo.svg" alt="TraceOn" width="62" height="38" /></a>
+      <nav aria-label="Page">
+        <a href="#story">Story</a>
+        <a href="#solution">Solution</a>
+        <a href="#team">Team</a>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="hero"><div class="wrap hero-grid">
+        <h1>Hear the scam before the money moves</h1>
+        <div class="hero-text">
+          <p class="lead">TraceOn listens to a phone call as it happens and warns you when the words turn into a scam.</p>
+          <p>Made by The TraceOn Team for <a href="https://www.facebook.com/p/OISP-Presentation-Contest-100063532034747/">OISP Presentation Contest 2026</a>.</p>
+          <a class="more" href="#story">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.5" /></svg>
+            Follow a scam call
+          </a>
+        </div>
+        <!-- The video: put its address in data-src, a file in public/ ("./story.mp4") or an embed link
+             (https://www.youtube-nocookie.com/embed/...). Empty: the button is off and says "Coming soon". -->
+        <div class="focus">
+          <div class="film" data-src="">
+            <button type="button" disabled>
+              <svg class="scope" viewBox="-200 -200 400 400" aria-hidden="true">
+                <circle class="dial" r="184" pathLength="72" />
+                <circle class="ring" r="132" />
+                <circle class="o" r="84" />
+                <path class="hairs" d="M0-72V-46M0 72V46M-72 0H-46M72 0H46" />
+                <path class="play" d="M-15-25 29 0-15 25Z" />
+              </svg>
+              <span class="film-text"><span class="film-name">Watch our story</span> <span class="film-note">Coming soon</span></span>
+            </button>
+          </div>
+        </div>
+      </div></section>
+
+      <section id="story" aria-labelledby="story-title">
+        <div class="story-intro wrap">
+          <h2 id="story-title">“This is the police.”</h2>
+          <div class="prose">
+            <p>Posing as the authorities is the most common online scam in Vietnam. Since 2020, online scams there have taken nearly 40 trillion đồng, in more than 24,000 cases.</p>
+            <p class="source">Source: Vietnamese police, reported by <a href="https://e.vnexpress.net/news/news/crime/vietnamese-lose-nearly-1-5b-to-online-scams-in-last-5-years-how-to-spot-9-major-schemes-5001031.html">VnExpress International</a>, 3 January 2026.</p>
+            <p>Here is how such a call can go. It’s a short example we wrote for our demo, not a recording.</p>
+          </div>
+        </div>
+
+        <div class="call">
+          <div class="wrap call-grid">
+            <div class="meter" aria-hidden="true">
+              <p class="meter-name">Scam risk</p>
+              <p class="score">80</p>
+              <div class="trace"><i style="--h: 20"></i><i style="--h: 40"></i><i style="--h: 60"></i><i style="--h: 80"></i></div>
+              <p class="meter-state">Warning sent</p>
+            </div>
+            <ol class="lines">
+              <li data-risk="20">
+                <p class="said">“Hello, I’m calling from <mark>the District 3 police</mark>.”</p>
+                <p class="viet" lang="vi">alô chào anh em gọi từ công an quận ba</p>
+                <p class="why">The caller borrows authority, so you’ll listen. <span class="sr">Scam risk 20 of 100.</span></p>
+              </li>
+              <li data-risk="40">
+                <p class="said">“Your account is linked to a <mark>money laundering</mark> case.”</p>
+                <p class="viet" lang="vi">tài khoản của anh liên quan đến một vụ rửa tiền</p>
+                <p class="why">Then comes fear, so you’ll stop thinking clearly. <span class="sr">Scam risk 40 of 100.</span></p>
+              </li>
+              <li data-risk="60">
+                <p class="said">“You must <mark>move your money to a safe account</mark> <mark>right now</mark>.”</p>
+                <p class="viet" lang="vi">anh phải chuyển tiền vào tài khoản an toàn ngay</p>
+                <p class="why">The real request arrives, with no time to check it. <span class="sr">Scam risk 60 of 100.</span></p>
+              </li>
+              <li data-risk="80">
+                <p class="said">“<mark>Don’t tell anyone</mark>, not even your family.”</p>
+                <p class="viet" lang="vi">không được nói với ai kể cả người nhà</p>
+                <p class="why">Last, the caller cuts you off from anyone who could help. Eight seconds in, the risk passes 75 and TraceOn warns you. <span class="sr">Scam risk 80 of 100.</span></p>
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="moral wrap">
+          <p>Each sentence sounds possible on its own. Together they follow a script, and a frightened person can’t step back to see it. We’re building TraceOn to see it for them.</p>
+        </div>
+      </section>
+
+      <section id="solution" aria-labelledby="solution-title">
+        <div class="wrap tactics">
+          <div class="tactics-head">
+            <h2 id="solution-title">Scammers change the story. The pressure stays the same.</h2>
+            <p>So TraceOn learns the seven tactics behind the words. It doesn’t depend on a list of known numbers or a fixed set of phrases.</p>
+          </div>
+          <dl>
+            <div><dt>Posing as an authority</dt><dd>“I’m calling from the police.”</dd></div>
+            <div><dt>Causing fear</dt><dd>“You’re part of a criminal case.”</dd></div>
+            <div><dt>Rushing you</dt><dd>“You have ten minutes.”</dd></div>
+            <div><dt>Asking for a code</dt><dd>“Read me the OTP.”</dd></div>
+            <div><dt>Asking for money</dt><dd>“Move it to a safe account.”</dd></div>
+            <div><dt>Demanding secrecy</dt><dd>“Don’t tell your family.”</dd></div>
+            <div><dt>Promising a reward</dt><dd>“You’ve won. Just pay the fee.”</dd></div>
+          </dl>
+        </div>
+
+        <div class="phone-ground">
+        <div class="wrap phone-scene">
+          <div class="phones focus">
+            <img src="/src/img/home.webp" width="780" height="1600" loading="lazy" alt="The TraceOn app: one large switch, turned on, above a list of recent calls. Each call is marked as normal, suspicious or not analysed." />
+            <img src="/src/img/warning.webp" width="780" height="1600" loading="lazy" alt="The app’s red warning screen in Vietnamese. It says the call shows signs of a scam, and tells you not to transfer money or read out a code, and to hang up." />
+          </div>
+          <div>
+            <h3>On your phone</h3>
+            <ol class="steps">
+              <li><strong>You switch it on.</strong> TraceOn works only if you agree, and you can turn it off at any time.</li>
+              <li><strong>It checks the call every two seconds.</strong> Your speech and the caller’s become text, and the text updates one risk score from 0 to 100.</li>
+              <li><strong>At 75, it warns you.</strong> The phone vibrates and the screen turns red, with clear advice: “Don’t transfer money. Don’t read out an OTP. Hang up.”</li>
+            </ol>
+            <p>Got a strange message or QR code instead? Send TraceOn a screenshot or a photo, and it checks the links, payment details and wording.</p>
+          </div>
+        </div>
+        </div>
+
+        <div class="wrap console-scene">
+          <div>
+            <h3>At the phone company</h3>
+            <p>TraceOn is made to run inside a phone company’s own network. Its staff see each warning with the exact phrases that raised the score, and a person decides what happens next.</p>
+          </div>
+          <img src="/src/img/console.webp" width="1888" height="832" loading="lazy" alt="The operator’s console for the sample call: a risk chart that climbs to 100, the reasons for the warning, and two buttons, one to escalate the call and one to dismiss it." />
+        </div>
+
+        <div class="wrap facts">
+          <h3>What to know today</h3>
+          <ul>
+            <li><strong>It never blocks or ends a call.</strong> A wrong guess should never cut off a real emergency.</li>
+            <li><strong>It doesn’t save call recordings.</strong> Audio is analysed as it arrives, then dropped.</li>
+            <li><strong>It’s a student prototype.</strong> No public recordings of Vietnamese scam calls exist, so we trained it on 1,000 calls we generated. It still needs testing on real ones.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="team" aria-labelledby="team-title"><div class="wrap team">
+        <h2 id="team-title">The TraceOn Team</h2>
+        <p>We’ll introduce ourselves here soon.</p>
+        <!-- One <li> per member. For a photo, put <img src="/src/img/name.webp" alt="" /> in place of the empty <span>. -->
+        <ul>
+          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
+          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
+          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
+          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
+          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
+          <li><span class="face"></span><strong>???</strong><p>Role</p></li>
+        </ul>
+      </div></section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <img src="/logo.svg" alt="" width="62" height="38" />
+        <p>TraceOn is a project by The TraceOn Team for <a href="https://www.facebook.com/p/OISP-Presentation-Contest-100063532034747/">OISP Presentation Contest 2026</a>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

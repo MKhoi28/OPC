@@ -43,6 +43,7 @@ Then start the apps: [pre-frontend/README.md](pre-frontend/README.md).
 | `live_app/` | FastAPI server: windowing, per-call sessions, WebSocket protocol |
 | `msg_check/` | Reported images: QR codes, VietQR payments, links, message text |
 | `pre-frontend/` | The Tauri app: operator console and subscriber app |
+| `landing/` | The public landing page (static site, English) |
 | `notebooks/` | Scripts run on Kaggle (TTS trial) and helpers (reference voices) |
 | `tests/` | Offline tests per module |
 
