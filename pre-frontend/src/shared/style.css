@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  /* the TraceOn palette: mostly navy, white text, cyan only for what the app detects or points at */
+  --color-navy: #0f1b3d; /* Navy Night: the page */
+  --color-deep: #070a14; /* Deep Space: bars, and text on bright fills */
+  --color-panel: #0b1329; /* halfway between the two: cards, fields */
+  --color-soft: #a9bcd3; /* Steel Mist: secondary text */
+  --color-line: #3b4862; /* Steel Mist at about 30% on Navy Night */
+  --color-signal: #67e8f9; /* Cyan Scan */
+  --color-beam: #22d3ee; /* Cyan Beam: analysis in progress */
+  --color-alarm: #f43f5e; /* Scam Alert */
+  --color-watch: #fbbf24; /* Caution */
+  --color-calm: #34d399; /* Safe */
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+  body {
+    background: var(--color-navy);
+    color: white;
+    color-scheme: dark; /* scrollbars, pickers and the browser's own controls */
+    line-height: 1.5;
+  }
+  button,
+  summary,
+  label:has(input[type="file"]),
+  label:has(input[type="checkbox"]) {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible,
+  label:has(input[type="file"]:focus-visible) {
+    outline: 3px solid var(--color-signal);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-deep); /* so it also shows on bright fills */
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .field {
+    @apply mt-1 block w-full rounded-md border border-soft/60 bg-panel px-3 py-2 text-white disabled:opacity-60;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-white px-4 py-2 font-semibold text-navy hover:bg-white/90 disabled:opacity-45;
+  }
+  .btn-quiet {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-soft/60 bg-panel px-4 py-2 font-semibold text-white hover:border-signal disabled:opacity-45;
+  }
+}

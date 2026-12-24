@@ -10,13 +10,17 @@ requires-python = ">=3.11"
 dependencies = ["numpy"]
 
 [project.optional-dependencies]
-data = ["google-genai", "soundfile", "scipy"]
+data = ["google-genai", "soundfile", "scipy", "requests", "jiwer"]
 train = ["torch", "transformers", "peft", "datasets", "safetensors", "jiwer"]
 app = ["fastapi", "uvicorn[standard]", "scipy", "websockets"]
+msg = ["opencv-python-headless>=4.8", "pillow", "scikit-learn", "easyocr"]
 dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]
-include = ["data_gen*", "scam_model*", "live_app*"]
+include = ["data_gen*", "scam_model*", "live_app*", "msg_check*"]
+
+[tool.setuptools.package-data]
+msg_check = ["blocklist.txt"]
 
 [tool.ruff]
 line-length = 100

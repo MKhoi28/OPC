@@ -10,8 +10,17 @@ torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 
 from data_gen.taxonomy import HOOKS  # noqa: E402
-from scam_model.net import ScamWhisper, frame_mask  # noqa: E402
-from scam_model.train import cache_call, fit, forward, heads, is_val, macro_f1  # noqa: E402
+from scam_model.infer import ScamDetector  # noqa: E402
+from scam_model.net import BACKBONE, ScamWhisper, frame_mask  # noqa: E402
+from scam_model.train import (  # noqa: E402
+    cache_call,
+    cache_dir,
+    fit,
+    forward,
+    heads,
+    is_val,
+    macro_f1,
+)
 from scam_model.windows import Call, cut, targets  # noqa: E402
 
 VOCAB = 64
@@ -158,6 +167,41 @@ def test_words_only_run_saves_the_switch_and_logs_real_voice_alarms(tmp_path):
     assert 0 <= best["real_alarm_windows"] <= 1  # not nan: the real call is counted
     header = (tmp_path / "run" / "log.csv").read_text().splitlines()[0]
     assert header.endswith(",false_alarms,real_alarm_windows")
+
+
+def test_only_the_named_calls_train(tmp_path, capsys):
+    fake_cache(tmp_path / "cache")
+    names = {p.stem for p in (tmp_path / "cache").glob("*.pt")}
+    left_over = next(n for n in sorted(names) if not is_val(n))
+    fit(tmp_path / "cache", tmp_path / "run", config(), 1, 1, "cpu", names=names - {left_over})
+    assert "5 train calls, 2 val calls" in capsys.readouterr().out  # 6 are cached
+
+
+def test_each_speech_model_has_its_own_cache(tmp_path):
+    assert cache_dir(tmp_path, BACKBONE) == tmp_path  # caches made before stay valid
+    assert cache_dir(tmp_path, "runs/asr1/backbone") == tmp_path / "asr1"
+    assert cache_dir(tmp_path, "/kaggle/input/x/asr2/backbone/") == tmp_path / "asr2"
+
+
+def test_a_run_with_its_own_speech_model_loads_it(tmp_path, monkeypatch):
+    fake_cache(tmp_path / "cache")
+    run = tmp_path / "run"
+    fit(tmp_path / "cache", run, config(), 1, 1, "cpu", backbone="somewhere/asr1/backbone")
+    assert torch.load(run / "best.pt")["backbone"] == "somewhere/asr1/backbone"
+    asked = []
+
+    def load(path, **kwargs):
+        asked.append(str(path))
+        return transformers.WhisperForConditionalGeneration(config())
+
+    monkeypatch.setattr("scam_model.infer.WhisperForConditionalGeneration.from_pretrained", load)
+    monkeypatch.setattr("scam_model.infer.WhisperProcessor.from_pretrained", lambda p: None)
+    monkeypatch.setattr(ScamDetector, "__init__", lambda self, net, proc, device: None)
+    ScamDetector.load(str(run), "cpu")
+    (run / "backbone").mkdir()
+    ScamDetector.load(str(run), "cpu")
+    ScamDetector.load(str(run / "best.pt"), "cpu")  # serve.sh passes the file
+    assert asked == ["somewhere/asr1/backbone", str(run / "backbone"), str(run / "backbone")]
 
 
 def test_weightless_backbone_keeps_real_heads():

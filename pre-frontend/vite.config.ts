@@ -1,48 +1,16 @@
-import { defineConfig } from "vite";
-import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
-import { fileURLToPath, URL } from "node:url";
-import process from "node:process";
+import vue from "@vitejs/plugin-vue";
+import { defineConfig } from "vite";
 
-const host = process.env.TAURI_DEV_HOST;
-
-// https://vite.dev/config/
-export default defineConfig(() => ({
+export default defineConfig({
   plugins: [vue(), tailwindcss()],
-  resolve: {
-    alias: {
-      "@": fileURLToPath(new URL("./src", import.meta.url)),
-    },
-  },
-
-  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
-  //
-  // 1. prevent Vite from obscuring rust errors
-  clearScreen: false,
-  // two pages: the subscriber app (index.html, what Tauri ships) and the operator console
-  build: {
-    rollupOptions: {
-      input: {
-        main: fileURLToPath(new URL("./index.html", import.meta.url)),
-        admin: fileURLToPath(new URL("./admin.html", import.meta.url)),
-      },
-    },
-  },
-  // 2. tauri expects a fixed port, fail if that port is not available
+  clearScreen: false, // keep Rust errors on screen in `tauri dev`
+  // two pages: the subscriber's app (index.html) and the operator's console (admin.html)
+  build: { rollupOptions: { input: ["index.html", "admin.html"] } },
   server: {
-    port: 1420,
+    port: 1420, // fixed: tauri.conf.json and the server's ALLOWED_ORIGINS name it
     strictPort: true,
-    host: host || false,
-    hmr: host
-      ? {
-          protocol: "ws",
-          host,
-          port: 1421,
-        }
-      : undefined,
-    watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
-    },
+    host: process.env.TAURI_DEV_HOST || false,
+    watch: { ignored: ["**/src-tauri/**"] },
   },
-}));
+});

@@ -198,7 +198,7 @@ def test_call_list_metadata_and_caller_filter():
     assert rows[0] == {
         "call_id": rows[0]["call_id"], "caller": "0900000001", "callee": "y", "active": False,
         "max_call_risk": 80, "alert_at_s": 8.0, "started_at": rows[0]["started_at"],
-        "duration_s": 8.0, "hooks": rows[0]["hooks"],
+        "duration_s": 8.0, "hooks": rows[0]["hooks"], "reported": False, "decision": None,
     }  # fmt: skip
     assert len(c.get("/calls?token=t&caller=0900000001").json()) == 2
     assert [r["caller"] for r in c.get("/calls?token=t&callee=y").json()] == [
@@ -218,3 +218,23 @@ def test_bad_caller_rejected_and_call_shows_active_while_running():
         call_id = ws.receive_json()["call_id"]
         assert c.get(f"/calls/{call_id}?token=t").json()["active"] is True
     assert c.get(f"/calls/{call_id}?token=t").json()["active"] is False  # left without stop
+
+
+def test_report_and_decision_reach_the_other_app():
+    c = client()
+    with c.websocket_connect(URL) as ws:
+        ws.send_json({"type": "start", "sample_rate": 16_000})
+        call_id = ws.receive_json()["call_id"]
+        ws.send_json({"type": "stop"})
+        summ = until(ws, "summary")[-1]
+    assert summ["reported"] is False and summ["decision"] is None
+
+    path = f"/calls/{call_id}"
+    assert c.post(f"{path}/report?token=t").json()["reported"] is True
+    assert c.post(f"{path}/decision?token=t&value=escalated").json()["decision"] == "escalated"
+    row = c.get("/calls?token=t").json()[0]
+    assert row["reported"] is True and row["decision"] == "escalated"
+
+    assert c.post(f"{path}/decision?token=t&value=blocked").status_code == 422
+    assert c.post(f"{path}/report?token=wrong").status_code == 401
+    assert c.post("/calls/c-nope/report?token=t").status_code == 404

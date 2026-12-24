@@ -1,33 +1,25 @@
 {
-  "name": "traceon-fe",
+  "name": "traceon",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "tauri": "tauri",
-    "android:build": "tauri android build --debug --target x86_64 --apk",
-    "android:run": "tauri android build --debug --target x86_64 --apk && adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk && adb shell am start -n vn.edu.hcmut.traceon.fe/vn.edu.hcmut.traceon.fe.MainActivity",
-    "test": "node --test src/api/mapping.test.ts"
+    "test": "node --test \"src/**/*.test.ts\"",
+    "tauri": "tauri"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.3.3",
-    "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-opener": "^2",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
+    "@fontsource/be-vietnam-pro": "^5.2.0",
     "lucide-vue-next": "^1.0.0",
-    "radix-vue": "^1.9.17",
-    "tailwind-merge": "^3.7.0",
-    "tailwindcss": "^4.3.3",
     "vue": "^3.5.13"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
     "@tauri-apps/cli": "^2",
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^6.0.7",
+    "tailwindcss": "^4.3.3",
     "typescript": "~6.0.3",
     "vite": "^8.0.16",
     "vue-tsc": "^3.3.5"

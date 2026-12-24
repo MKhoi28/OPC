@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TraceOn",
-  "version": "0.1.0",
-  "identifier": "vn.edu.hcmut.traceon.fe",
+  "version": "../package.json",
+  "identifier": "vn.edu.hcmut.traceon",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -12,25 +12,33 @@
   "app": {
     "windows": [
       {
-        "title": "TraceOn",
-        "width": 420,
-        "height": 840,
-        "resizable": true
+        "label": "console",
+        "url": "admin.html",
+        "title": "TraceOn cho nhà mạng",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 720,
+        "theme": "Dark",
+        "backgroundColor": "#0f1b3d"
+      },
+      {
+        "label": "phone",
+        "url": "index.html",
+        "title": "TraceOn cho thuê bao",
+        "width": 412,
+        "height": 820,
+        "minWidth": 340,
+        "theme": "Dark",
+        "backgroundColor": "#0f1b3d"
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost http: https: ws: wss:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
     }
   },
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
-    ]
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
   }
 }

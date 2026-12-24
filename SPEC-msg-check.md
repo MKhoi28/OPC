@@ -7,7 +7,7 @@ It is separate from the call model: CPU only, off-the-shelf parts, served by the
 - **T24: QR codes and links.** Rules only, no model.
 - **T25: message text.** OCR, a small text classifier, and the T24 link rules on links found in the text.
 
-The response below already has the T25 fields, so the console can be built once. Until T25 ships they are empty (`null` or `[]`).
+Both are built (2026-12-22). They have not been measured on real screenshots yet: `samples/messages/` was never delivered.
 
 ## API contract (for the frontend teammate)
 **`POST /check/image?token=<API_TOKEN>`**
@@ -30,8 +30,8 @@ const res = await fetch(`${base}/check/image?token=${token}`, {
 | `alert` | `true` if anything in the image alerts on its own: a QR code, a link, or the text (`text_risk ≥ 75`). Same wording as calls: *"High scam risk — escalate to administrator"* |
 | `qr_codes` | every QR code found, in reading order (top to bottom); `[]` if none |
 | `text` | T25: the message text read from the image, lines joined by `\n`; `null` if there is none |
-| `text_risk` | T25: 0–100, how scam-like the text is; `null` if there is no text |
-| `reasons` | T25: the phrases that pushed `text_risk` up, strongest first: `[{"phrase", "score"}]`, like call flags |
+| `text_risk` | T25: 0–100, how scam-like the text is; `null` if there is no text, or if the server has no training data to score it with (`text` is then still filled) |
+| `reasons` | T25: up to 3 phrases of 4 words that pushed `text_risk` up, strongest first: `[{"phrase", "score"}]`; `score` is how far the log-odds fall without the phrase, so it can be above 1 |
 | `links` | T25: a link check (below) for every link found in the text |
 
 **A QR code:**
@@ -52,7 +52,7 @@ const res = await fetch(`${base}/check/image?token=${token}`, {
 | `blocklisted` | the host is on the ChongLuaDao list of scam sites | yes |
 | `app_download` | the link downloads an app or program (`.apk`, `.exe`, …) | yes |
 | `vietqr_bad_checksum` | the VietQR checksum is wrong: the code was edited by hand | yes |
-| `scam_text` | T25: the VietQR transfer note reads like a scam (score ≥ 75) | yes |
+| `scam_text` | T25: the VietQR transfer note reads like a scam (score ≥ 75) | no: on notes of a few words the classifier is often wrong ("ung ho quy lop" scores 77) |
 | `brand_mismatch` | a bank or government name in a host that isn't its official domain | no |
 | `shortener` | a link shortener (bit.ly, tinyurl.com, …) hides the real address | no |
 | `ip_host` | the host is a bare IP address | no |
@@ -64,10 +64,11 @@ const res = await fetch(`${base}/check/image?token=${token}`, {
 | 401 | `bad token` |
 | 413 | `image over 5 MiB` or `image over 25 megapixels` |
 | 415 | `not a PNG or JPEG image` (also for an empty or unreadable body) |
+| 503 | `image check not installed: pip install -e .[msg]` |
 
 An image with no QR code and no text is not an error: 200 with `alert: false` and empty fields.
 
-### Examples (use them as mock data until the endpoint exists)
+### Examples
 A transfer code whose amount was edited after it was made (T24):
 ```json
 {"alert": true,
@@ -102,33 +103,37 @@ A message screenshot (T25):
 ```
 
 ## Behaviour
-- **QR decoding:** OpenCV's `QRCodeDetector` (multi-code). If it misses photographed codes, OpenCV's contrib WeChat detector is the fallback; that needs `opencv-contrib-python`, so ask before adding it.
+- **QR decoding:** OpenCV's `QRCodeDetectorAruco` and `QRCodeDetector`, results merged. On 20 simulated bad photos (skewed, blurred, dark) they read 16 and 8 alone, 17 together.
 - **VietQR:** the EMVCo tag-length-value format. The bank name comes from a BIN table; the checksum is CRC-16/CCITT-FALSE over everything up to and including `6304`.
-- **Links:** parsed from QR codes (T24) and from the text (T25), then checked by the rules above. Official domains for `brand_mismatch` are a short allowlist in `msg_check/links.py`. The ChongLuaDao blocklist (CC0, mirrored by `vn-badsite-filter`) is downloaded ahead of time and looked up locally, never per request.
+- **Links:** parsed from QR codes (T24) and from the text (T25), then checked by the rules above. Official domains for `brand_mismatch` are a short allowlist in `msg_check/links.py`. The ChongLuaDao blocklist (CC0, mirrored by `vn-badsite-filter`) ships as `msg_check/blocklist.txt` and is looked up locally. **The mirror stopped updating in April 2025**, so newer scam sites are not in it.
 - **The server never opens a link.** Fetching one could reach the internal network, or tell the scammer that the link was clicked.
-- **Text risk (T25):** OCR (EasyOCR or PaddleOCR, picked by a spike), then TF-IDF character n-grams and logistic regression trained on vietkemmai's `scamtext_dataset.txt`. Character n-grams tolerate OCR's single-letter mistakes. `text_risk` = scam probability × 100; `reasons` are the n-gram phrases with the largest weights in this text.
+- **Text risk (T25):** EasyOCR, then TF-IDF character n-grams and logistic regression trained on vietkemmai's `scamtext_dataset.txt`, accents removed. It trains when the server starts (0.6 s), so there is no model file; without `data/scamtext_dataset.txt` the text is returned unscored. `text_risk` = scam probability × 100.
+- **OCR spike (2026-12-22):** 5 rendered screenshots, laptop CPU. EasyOCR: 1–7% character errors, about 3.3 s each. PaddleOCR `vi`: 11–19%, 0.6 s, because its model lacks most Vietnamese accents.
+- **Text risk, measured 2026-12-22:** held-out messages (20%, repeats removed): 93% accuracy; at 75, 85% of scams alert and 3% of normal messages. Simulated 3-message screenshots: 87% and 1%. **Known weakness:** the dataset is chat and call lines, not official SMS. Of 6 hand-written normal messages, 2 alerted: an OTP notice (81) and a Viettel plan reminder (93).
 - **Privacy:** the image is processed in memory and dropped. Neither the image nor its text is saved or logged.
 
 ## Tech Stack
-OpenCV (`cv2`, already installed), scikit-learn (T25), EasyOCR or PaddleOCR (T25, both already in `.venv`), FastAPI (the `live-app` server). The `[msg]` extra in `pyproject.toml` lists them.
+OpenCV (`cv2`), Pillow, scikit-learn, EasyOCR, FastAPI (the `live-app` server). The `[msg]` extra in `pyproject.toml` lists them.
 
 ## Commands
 ```powershell
 python -m live_app --stub --port 8000     # /check/image works in stub mode too: it doesn't use the call model
 curl --data-binary "@q-001.png" -H "Content-Type: image/png" "http://localhost:8000/check/image?token=dev"
 pytest -q tests/msg_check
-python -m msg_check.evaluate samples/messages    # T25: alert rate on the team's test images
+python -m msg_check.evaluate samples/messages   # QR codes read, scams alerted, false alarms, the misses
 ```
 
 ## Project Structure
 ```
 msg_check/
-  qr.py        decode QR codes; parse VietQR
-  links.py     link rules, allowlist, blocklist lookup
-  ocr.py       T25: image -> text
-  text.py      T25: train and score the text classifier
-  evaluate.py  T25: metrics on samples/messages
-live_app/server.py   POST /check/image (thin: checks the body, calls msg_check); CORS also allows POST
+  check.py       one image -> the response above
+  qr.py          decode QR codes; parse VietQR
+  links.py       link rules, official domains, blocklist lookup
+  blocklist.txt  ChongLuaDao's scam sites (CC0, April 2025)
+  ocr.py         T25: image -> text
+  text.py        T25: train and score the text classifier
+  evaluate.py    score the team's test images (labels.csv, <id>.png|jpg, <id>.txt per QR image)
+live_app/server.py   POST /check/image (thin: checks the token and size, calls msg_check)
 tests/msg_check/
 ```
 
@@ -139,7 +144,7 @@ tests/msg_check/
 
 ## Boundaries
 - **Always:** require the token; check the size and type from the bytes; keep the flag codes stable once the console uses them.
-- **Ask first:** new dependencies (the contrib WeChat detector, a new OCR engine); changing the response shape after the frontend teammate starts on it; storing images.
+- **Ask first:** new dependencies (such as another OCR engine); changing the response shape: both apps use it; storing images.
 - **Never:** open, fetch or preview a link; save or log images or their text; block or report a number automatically.
 
 ## Success Criteria
