@@ -14,7 +14,7 @@ const waiting = computed(() => props.rows.filter(needsReview).length);
 const list = computed(() =>
   sortQueue(props.rows.filter((r) => (search.value ? r.caller?.includes(search.value) : all.value || needsReview(r)))),
 );
-const BOX = { high: "bg-alarm text-white", watch: "bg-watch text-white", low: "bg-signal/40 text-ink" };
+const BOX = { high: "bg-alarm text-deep", watch: "bg-watch text-deep", low: "bg-line text-white" };
 
 function state(r: CallRow): string {
   if (r.active) return "Đang gọi";
@@ -32,7 +32,7 @@ function state(r: CallRow): string {
           v-for="[value, name] in [[false, `Cần xem (${waiting})`], [true, `Tất cả (${rows.length})`]] as const"
           :key="name"
           class="rounded-md px-3 py-1.5"
-          :class="all === value && !search ? 'bg-ink font-semibold text-white' : 'hover:bg-white'"
+          :class="all === value && !search ? 'bg-white font-semibold text-navy' : 'hover:bg-line'"
           :aria-pressed="all === value && !search"
           @click="(all = value), (search = '')"
         >
@@ -46,8 +46,8 @@ function state(r: CallRow): string {
     <ul class="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
       <li v-for="r in list" :key="r.call_id">
         <button
-          class="grid w-full grid-cols-[2.75rem_1fr] gap-3 px-4 py-3 text-left hover:bg-white"
-          :class="r.call_id === current && 'bg-white'"
+          class="grid w-full grid-cols-[2.75rem_1fr] gap-3 px-4 py-3 text-left hover:bg-line/40"
+          :class="r.call_id === current && 'bg-line/60'"
           :aria-current="r.call_id === current || undefined"
           @click="emit('open', r.call_id)"
         >
@@ -55,7 +55,7 @@ function state(r: CallRow): string {
           <span class="min-w-0">
             <span class="flex justify-between gap-2">
               <strong class="truncate">{{ r.caller || "Số ẩn" }}</strong>
-              <span class="shrink-0 text-sm" :class="r.reported && !r.decision && !r.active ? 'text-alarm' : 'text-calm'">{{ state(r) }}</span>
+              <span class="shrink-0 text-sm" :class="r.active ? 'text-beam' : r.reported && !r.decision ? 'text-alarm' : 'text-calm'">{{ state(r) }}</span>
             </span>
             <span class="block text-sm text-soft">{{ when(r.started_at) }}, {{ duration(r.duration_s) }}</span>
             <span class="block truncate text-sm text-soft">{{ hookNames(r.hooks).join(", ") }}</span>

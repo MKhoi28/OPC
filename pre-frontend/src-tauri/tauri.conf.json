@@ -17,7 +17,9 @@
         "title": "TraceOn cho nhà mạng",
         "width": 1280,
         "height": 820,
-        "minWidth": 720
+        "minWidth": 720,
+        "theme": "Dark",
+        "backgroundColor": "#0f1b3d"
       },
       {
         "label": "phone",
@@ -25,7 +27,9 @@
         "title": "TraceOn cho thuê bao",
         "width": 412,
         "height": 820,
-        "minWidth": 340
+        "minWidth": 340,
+        "theme": "Dark",
+        "backgroundColor": "#0f1b3d"
       }
     ],
     "security": {

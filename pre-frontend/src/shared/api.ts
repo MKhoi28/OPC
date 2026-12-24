@@ -18,6 +18,7 @@ export const settings = reactive({
   token: "dev",
   myNumber: "0987654321", // the subscriber's number: their app shows only calls to it
   protection: false, // the subscriber's consent
+  loudAlarm: false, // off: only the subscriber hears the warning, so the caller isn't tipped off
   ...stored(),
 });
 
@@ -40,11 +41,11 @@ export function serverUrl(path: string, params: Record<string, string> = {}): st
 }
 
 const PROBLEMS: Record<number, string> = {
-  401: "Sai mã truy cập. Kiểm tra lại trong phần kết nối.",
+  401: "Sai mã truy cập. Nhập lại mã trong phần “Kết nối máy chủ”.",
   404: "Máy chủ không còn giữ cuộc gọi này.",
   413: "Ảnh quá lớn. Hãy cắt bớt hoặc chụp lại ở độ phân giải thấp hơn.",
   415: "Không mở được ảnh này. Hãy dùng ảnh PNG hoặc JPEG.",
-  503: "Máy chủ chưa cài phần kiểm tra ảnh.",
+  503: "Máy chủ này chưa bật phần kiểm tra ảnh. Hãy báo người quản trị cài thêm, hoặc kết nối máy chủ khác.",
 };
 
 async function request<T>(path: string, params?: Record<string, string>, init?: RequestInit): Promise<T> {
@@ -52,7 +53,7 @@ async function request<T>(path: string, params?: Record<string, string>, init?: 
   try {
     r = await fetch(serverUrl(path, params), init);
   } catch {
-    throw new Error("Không kết nối được máy chủ. Kiểm tra địa chỉ trong phần kết nối.");
+    throw new Error("Không kết nối được máy chủ. Kiểm tra mạng và địa chỉ trong phần “Kết nối máy chủ”, rồi thử lại.");
   }
   if (!r.ok) throw new Error(PROBLEMS[r.status] ?? `Máy chủ báo lỗi ${r.status}.`);
   return r.json();
@@ -69,23 +70,28 @@ export const decideCall = (id: string, value: Decision) =>
   request<CallRow>(`${call(id)}/decision`, { value }, POST);
 
 const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_PIXELS = 25_000_000;
 
 export async function checkImage(file: Blob): Promise<ImageResult> {
   const body = await fit(file);
   return request("/check/image", {}, { ...POST, headers: { "Content-Type": body.type }, body });
 }
 
-/** The server takes PNG or JPEG up to 5 MiB: redraw anything else, such as a big phone photo. */
+/** The server takes PNG or JPEG up to 5 MiB and 25 megapixels: redraw anything else, such as a big phone photo. */
 async function fit(file: Blob): Promise<Blob> {
-  if (/^image\/(png|jpeg)$/.test(file.type) && file.size <= MAX_BYTES) return file;
   const image = await createImageBitmap(file).catch(() => {
     throw new Error(PROBLEMS[415]);
   });
+  const small = file.size <= MAX_BYTES && image.width * image.height <= MAX_PIXELS;
+  if (small && /^image\/(png|jpeg)$/.test(file.type)) return file;
   const scale = Math.min(1, 2400 / Math.max(image.width, image.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(image.width * scale);
   canvas.height = Math.round(image.height * scale);
-  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "white"; // JPEG has no transparency: it would turn black
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
   return new Promise((done, fail) =>
     canvas.toBlob((b) => (b ? done(b) : fail(new Error(PROBLEMS[415]))), "image/jpeg", 0.9),
   );

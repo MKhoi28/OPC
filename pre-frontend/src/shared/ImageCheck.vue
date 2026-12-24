@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // A message screenshot or QR photo, checked by POST /check/image. Used by both apps.
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { ImageUp } from "lucide-vue-next";
+import { Camera, ImageUp } from "lucide-vue-next";
 import { checkImage } from "./api";
-import { flagText, level } from "./format";
+import { flagText, imageVerdict, level } from "./format";
 import LinkFinding from "./LinkFinding.vue";
-import type { ImageResult } from "./types";
+import type { ImageResult, QrCode } from "./types";
 
 const props = defineProps<{ operator?: boolean }>();
 
@@ -45,51 +45,31 @@ onUnmounted(() => {
   URL.revokeObjectURL(preview.value);
 });
 
-const verdict = computed(() => {
-  const r = result.value;
-  if (!r) return null;
-  if (r.alert)
-    return {
-      tone: "bg-alarm text-white",
-      title: props.operator ? "Nguy cơ lừa đảo cao, chuyển quản trị viên xử lý" : "Ảnh này có dấu hiệu lừa đảo",
-      advice: props.operator
-        ? "TraceOn không tự chặn. Nhân viên quyết định bước tiếp theo."
-        : "Đừng chuyển tiền, đừng mở liên kết và đừng đọc mã OTP cho ai.",
-    };
-  if (!r.text && !r.qr_codes.length)
-    return {
-      tone: "bg-white text-ink",
-      title: "Không đọc được chữ hay mã QR nào",
-      advice: "Hãy chụp lại rõ hơn, để cả mã QR nằm trong ảnh.",
-    };
-  const flagged = [...r.links, ...r.qr_codes, ...r.qr_codes.flatMap((q) => q.link ?? [])].some((x) => x.flags.length);
-  const unscored = r.text !== null && r.text_risk === null;
-  if (flagged || unscored || level(r.text_risk ?? 0) !== "low")
-    return {
-      tone: "bg-watch-pale text-ink",
-      title: "Cần xem kỹ trước khi tin",
-      advice: unscored && !flagged ? "Máy chủ đọc được chữ nhưng chưa chấm được mức rủi ro." : "Có vài điểm đáng ngờ bên dưới.",
-    };
-  return {
-    tone: "bg-calm-pale text-ink",
-    title: "Chưa thấy dấu hiệu lừa đảo",
-    advice: "Kết quả này có thể sót. Nếu vẫn nghi ngờ, hãy gọi số chính thức để hỏi lại.",
-  };
-});
+const verdict = computed(() => result.value && imageVerdict(result.value, props.operator));
+const TONE = {
+  alarm: "bg-alarm text-deep",
+  watch: "bg-watch text-deep",
+  calm: "border border-calm bg-panel",
+  plain: "border border-line bg-panel",
+};
+const QR_NAME = { vietqr: "Mã QR chuyển tiền", link: "Mã QR mở liên kết", other: "Mã QR khác" };
+/** With several codes in one image, the coloured edge shows which one to worry about. */
+const edge = (q: QrCode) =>
+  q.alert ? "border-alarm" : q.flags.length || q.link?.flags.length ? "border-watch" : "border-line";
 const money = (n: number, currency: string) => `${n.toLocaleString("vi-VN")} ${currency}`;
 </script>
 
 <template>
   <div class="space-y-5">
     <label
-      class="flex items-center gap-4 rounded-xl border-2 border-dashed bg-white p-5"
-      :class="dragging ? 'border-ink' : 'border-signal'"
+      class="relative flex items-center gap-4 rounded-xl border-2 border-dashed bg-panel p-5"
+      :class="dragging ? 'border-white' : 'border-signal'"
       @dragover.prevent="dragging = true"
       @dragleave="dragging = false"
       @drop.prevent="(dragging = false), check($event.dataTransfer?.files[0])"
     >
       <img v-if="preview" :src="preview" alt="Ảnh đang kiểm tra" class="size-24 shrink-0 rounded-md object-cover object-top" />
-      <ImageUp v-else class="size-10 shrink-0 text-soft" aria-hidden="true" />
+      <ImageUp v-else class="size-10 shrink-0 text-signal" aria-hidden="true" />
       <span>
         <strong class="block">{{ preview ? "Chọn ảnh khác" : "Chọn ảnh tin nhắn hoặc mã QR" }}</strong>
         <span class="text-sm text-soft">
@@ -99,17 +79,27 @@ const money = (n: number, currency: string) => `${n.toLocaleString("vi-VN")} ${c
       <input type="file" accept="image/*" class="sr-only" @change="pick" />
     </label>
 
-    <p v-if="busy" role="status">Đang đọc ảnh, mất khoảng 5 giây…</p>
-    <p v-if="problem" role="alert" class="text-alarm">{{ problem }}</p>
+    <label v-if="!operator" class="btn-quiet relative hidden w-full py-3 pointer-coarse:inline-flex">
+      <Camera class="size-5" aria-hidden="true" /> Chụp ảnh
+      <!-- Android's WebView opens the camera only for an input with "capture", and then nothing else -->
+      <input type="file" accept="image/*" capture="environment" class="sr-only" @change="pick" />
+    </label>
 
-    <div v-if="result && verdict" class="space-y-5">
-      <div role="status" class="rounded-xl p-5" :class="verdict.tone">
+    <!-- always on the page: a screen reader misses a status that arrives together with its text -->
+    <div role="status">
+      <p v-if="busy">Đang đọc ảnh, mất khoảng 5 giây…</p>
+      <div v-else-if="verdict" class="rounded-xl p-5" :class="TONE[verdict.tone]">
         <p class="text-xl font-bold">{{ verdict.title }}</p>
         <p class="mt-1">{{ verdict.advice }}</p>
       </div>
+    </div>
+    <p v-if="problem" role="alert" class="text-alarm">{{ problem }}</p>
 
-      <section v-for="qr in result.qr_codes" :key="qr.data" class="border-l-4 border-signal pl-4">
-        <h3 class="font-bold">{{ { vietqr: "Mã QR chuyển tiền", link: "Mã QR mở liên kết", other: "Mã QR khác" }[qr.type] }}</h3>
+    <div v-if="result" class="space-y-5 wrap-anywhere">
+      <section v-for="(qr, i) in result.qr_codes" :key="i" class="border-l-4 pl-4" :class="edge(qr)">
+        <h2 class="font-bold">
+          {{ QR_NAME[qr.type] }}<template v-if="result.qr_codes.length > 1"> ({{ i + 1 }} trên {{ result.qr_codes.length }})</template>
+        </h2>
         <p v-for="f in qr.flags" :key="f.code" :class="f.alert ? 'font-semibold text-alarm' : 'text-watch'">{{ flagText(f) }}</p>
         <dl v-if="qr.vietqr" class="mt-1 grid grid-cols-[auto_1fr] gap-x-4">
           <dt class="text-soft">Số tiền</dt>
@@ -117,21 +107,25 @@ const money = (n: number, currency: string) => `${n.toLocaleString("vi-VN")} ${c
           <dt class="text-soft">Ngân hàng</dt>
           <dd>{{ qr.vietqr.bank === "?" ? `Không rõ (mã ${qr.vietqr.bin})` : qr.vietqr.bank }}</dd>
           <dt class="text-soft">Tài khoản</dt>
-          <dd class="break-all">{{ qr.vietqr.account }}<template v-if="qr.vietqr.name">, {{ qr.vietqr.name }}</template></dd>
+          <dd>{{ qr.vietqr.account }}<template v-if="qr.vietqr.name">, {{ qr.vietqr.name }}</template></dd>
           <template v-if="qr.vietqr.note">
             <dt class="text-soft">Nội dung</dt>
             <dd>{{ qr.vietqr.note }}</dd>
           </template>
         </dl>
         <LinkFinding v-else-if="qr.link" :link="qr.link" />
-        <p v-else class="break-all">{{ qr.data }}</p>
+        <template v-else>
+          <p class="text-soft">Không phải mã chuyển tiền hay liên kết, nên chưa được kiểm tra.</p>
+          <p>{{ qr.data }}</p>
+        </template>
       </section>
 
-      <section v-if="result.text" class="border-l-4 border-signal pl-4">
-        <h3 class="font-bold">Chữ trong ảnh</h3>
+      <section v-if="result.text" class="border-l-4 border-line pl-4">
+        <h2 class="font-bold">Chữ trong ảnh</h2>
         <p v-if="result.text_risk !== null" :class="level(result.text_risk) === 'high' && 'font-semibold text-alarm'">
           Mức rủi ro {{ result.text_risk }} trên 100
         </p>
+        <p v-else class="text-watch">Chưa chấm được mức rủi ro của nội dung này.</p>
         <p v-if="result.reasons.length && level(result.text_risk ?? 0) !== 'low'" class="text-soft">
           Chủ yếu vì: {{ result.reasons.map((r) => `“${r.phrase}”`).join(", ") }}
         </p>

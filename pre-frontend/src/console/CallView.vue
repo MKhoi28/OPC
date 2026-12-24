@@ -12,7 +12,7 @@ const emit = defineEmits<{ decide: [value: Decision]; history: [caller: string] 
 
 const risk = computed(() => (props.call.active ? (props.call.windows.at(-1)?.call_risk ?? 0) : props.call.max_call_risk));
 const hooks = computed(() => hookNames(props.call.windows.flatMap((w) => w.flags ?? []).map((f) => f.hook)));
-const TONE = { high: "text-alarm", watch: "text-watch", low: "text-ink" };
+const TONE = { high: "text-alarm", watch: "text-watch", low: "text-white" };
 
 const scroller = ref<HTMLElement>();
 const transcript = ref<InstanceType<typeof Transcript>>();
@@ -59,7 +59,7 @@ function save() {
       <RiskTrace :windows="call.windows" @pick="transcript?.show($event)" />
       <p v-if="behind" role="status" class="text-watch">Máy chủ đang chậm {{ behind.toFixed(0) }} giây so với cuộc gọi.</p>
 
-      <div v-if="call.alert_at_s !== null" role="alert" class="rounded-xl bg-alarm p-4 text-white">
+      <div v-if="call.alert_at_s !== null" role="alert" class="rounded-xl bg-alarm p-4 text-deep">
         <p class="text-lg font-bold">Nguy cơ lừa đảo cao, chuyển quản trị viên xử lý</p>
         <p>
           Cảnh báo ở phút {{ clock(call.alert_at_s) }}.

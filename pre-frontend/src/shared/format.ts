@@ -1,5 +1,5 @@
 // Server data to words on the screen, and the order of the review queue.
-import type { CallRow, Flag, Hook, ImageFlag } from "./types";
+import type { CallRow, Flag, Hook, ImageFlag, ImageResult } from "./types";
 
 export const ALERT_AT = 75; // the server decides on alerts; this only places the line and the colours
 
@@ -32,6 +32,53 @@ export const flagText = (f: ImageFlag) => FLAGS[f.code] ?? f.message;
 export type Level = "high" | "watch" | "low";
 export const level = (risk: number): Level => (risk >= ALERT_AT ? "high" : risk >= 40 ? "watch" : "low");
 
+export type Tone = "alarm" | "watch" | "calm" | "plain";
+
+/** The headline for a checked image: how worried to be, and what to do next. */
+export function imageVerdict(r: ImageResult, operator = false): { tone: Tone; title: string; advice: string } {
+  if (r.alert)
+    return operator
+      ? {
+          tone: "alarm",
+          title: "Nguy cơ lừa đảo cao, chuyển quản trị viên xử lý",
+          advice: "TraceOn không tự chặn. Nhân viên quyết định bước tiếp theo.",
+        }
+      : {
+          tone: "alarm",
+          title: "Ảnh này có dấu hiệu lừa đảo",
+          advice: "Đừng chuyển tiền, đừng mở liên kết và đừng đọc mã OTP cho ai.",
+        };
+  if (!r.text && !r.qr_codes.length)
+    return {
+      tone: "plain",
+      title: "Không đọc được chữ hay mã QR nào",
+      advice: "Hãy chụp lại rõ hơn, để cả mã QR nằm trong ảnh.",
+    };
+  const flagged = [...r.links, ...r.qr_codes, ...r.qr_codes.flatMap((q) => q.link ?? [])].some((x) => x.flags.length);
+  if (flagged || level(r.text_risk ?? 0) !== "low")
+    return { tone: "watch", title: "Cần xem kỹ trước khi tin", advice: "Có vài điểm đáng ngờ bên dưới." };
+  if (r.text && r.text_risk === null)
+    return {
+      tone: "watch",
+      title: "Cần xem kỹ trước khi tin",
+      advice: "Máy chủ đọc được chữ nhưng chưa chấm được mức rủi ro.",
+    };
+  // the server has no rule for these codes, so "no sign of a scam" would claim a check nobody made
+  if (!r.text && r.qr_codes.every((q) => q.type === "other"))
+    return {
+      tone: "plain",
+      title: "TraceOn không đánh giá được loại mã này",
+      advice: "Chỉ kiểm tra được mã chuyển tiền và mã mở liên kết. Hãy đọc nội dung bên dưới trước khi dùng mã.",
+    };
+  return {
+    tone: "calm",
+    title: "Chưa thấy dấu hiệu lừa đảo",
+    advice: r.qr_codes.some((q) => q.vietqr)
+      ? "Kết quả này có thể sót. Hãy kiểm tra đúng tên và số tài khoản người nhận trước khi chuyển tiền."
+      : "Kết quả này có thể sót. Nếu vẫn nghi ngờ, hãy gọi số chính thức để hỏi lại.",
+  };
+}
+
 export const needsReview = (r: CallRow) =>
   r.active || ((r.alert_at_s !== null || r.reported) && r.decision === null);
 
@@ -55,6 +102,19 @@ export function when(unix: number, now = new Date()): string {
   const d = new Date(unix * 1000);
   const time = clock(d.getHours() * 60 + d.getMinutes());
   return d.toDateString() === now.toDateString() ? time : `${time} ngày ${d.getDate()}/${d.getMonth() + 1}`;
+}
+
+/** For lists: "Hôm nay, 8:30", "Hôm qua, 19:54", "22/12, 19:54". */
+export function whenShort(unix: number, now = new Date()): string {
+  const d = new Date(unix * 1000);
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const day =
+    d.toDateString() === now.toDateString()
+      ? "Hôm nay"
+      : d.toDateString() === yesterday.toDateString()
+        ? "Hôm qua"
+        : `${d.getDate()}/${d.getMonth() + 1}`;
+  return `${day}, ${clock(d.getHours() * 60 + d.getMinutes())}`;
 }
 
 /** Where `phrase` stands as whole words: "ạ" is not in "dạ". */

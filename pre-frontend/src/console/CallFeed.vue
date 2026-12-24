@@ -51,7 +51,7 @@ async function start(source: "file" | "mic") {
 onUnmounted(() => call.value?.stop());
 
 function explain(message: string): string {
-  if (message === "bad token") return "Sai mã truy cập. Kiểm tra lại trong phần kết nối.";
+  if (message === "bad token") return "Sai mã truy cập. Nhập lại mã trong phần “Kết nối máy chủ”.";
   if (message === "origin not allowed") return "Máy chủ chưa cho phép địa chỉ này. Thêm nó vào ALLOWED_ORIGINS rồi khởi động lại.";
   if (message.startsWith("server busy")) return "Máy chủ đang phân tích đủ số cuộc gọi. Hãy đợi một cuộc kết thúc.";
   if (message.startsWith("call limit")) return "Cuộc gọi đã chạm giới hạn 15 phút nên dừng tại đây.";
