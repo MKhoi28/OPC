@@ -78,7 +78,3 @@ def test_big_photos_are_shrunk_like_in_the_app():
     small = cv2.imdecode(np.frombuffer(fit(photo), np.uint8), cv2.IMREAD_COLOR)
     assert small.shape == (1600, 2400, 3)
     assert fit(PNG) is PNG
-    wide = cv2.imencode(".png", np.zeros((5000, 6000), np.uint8))[1].tobytes()
-    assert len(wide) < APP_MAX_BYTES  # few bytes, but over the server's 25 megapixels
-    small = cv2.imdecode(np.frombuffer(fit(wide), np.uint8), cv2.IMREAD_COLOR)
-    assert small.shape == (2000, 2400, 3)

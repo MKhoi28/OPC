@@ -31,16 +31,9 @@ pnpm tauri build --bundles nsis     # Windows installer, in src-tauri/target/rel
 Android needs JDK 17+, the Android SDK and its NDK (`JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`). The Android project is generated, not kept in git:
 ```
 pnpm tauri android init
-pnpm tauri icon src-tauri/icons/icon.json         # puts our icon in the Android project
-pnpm tauri android build --debug --apk --target aarch64    # a debug build may use http:// servers; a release build needs https://
-adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+pnpm tauri icon public/icon.svg                   # puts our icon in the Android project
+pnpm tauri android build --debug --apk            # a debug build may use http:// servers; a release build needs https://
 ```
-`tauri icon` also fills `src-tauri/icons/` with sizes we don't use: don't commit them. `build.rs` makes our changes to the generated Android project: vibration, the camera, and the dark launch screen and status bar.
-
-On a phone, "Chọn ảnh tin nhắn hoặc mã QR" opens the gallery and "Chụp ảnh" the camera. The app shrinks photos over 5 MiB or 25 megapixels before sending them.
-
-## Brand
-Colours are the TraceOn palette, named in `src/shared/style.css`. `public/logo.svg` is the logo for dark backgrounds; `public/icon.svg` is the same logo on Navy Night, the source of the app icons. Android shows only the middle of its icon, so it has its own drawing with more room, `src-tauri/icons/android-foreground.svg`.
 
 ## Code
 - `src/shared/`: `types.ts` (the server's messages), `api.ts` (settings, HTTP), `stream.ts` (call audio over WebSocket), `format.ts` (words, queue order, highlighting), and the parts both pages use.

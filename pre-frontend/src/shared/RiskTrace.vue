@@ -21,9 +21,9 @@ const peak = () => Math.max(0, ...props.windows.map((w) => w.call_risk));
 
 <template>
   <div class="relative h-28" role="img" :aria-label="`Diễn biến rủi ro, cao nhất ${peak()} trên 100`">
-    <!-- above the chart and in white, or the red bars of a long call hide both -->
-    <span class="absolute right-0 -top-4 text-xs text-soft">vạch ngang: ngưỡng cảnh báo {{ ALERT_AT }}</span>
-    <div class="pointer-events-none absolute inset-x-0 z-1 border-t border-dashed border-white" :style="{ bottom: `${ALERT_AT}%` }" />
+    <div class="absolute inset-x-0 border-t border-dashed border-alarm" :style="{ bottom: `${ALERT_AT}%` }">
+      <span class="absolute right-0 -top-5 text-xs text-alarm">ngưỡng cảnh báo {{ ALERT_AT }}</span>
+    </div>
     <div ref="strip" class="flex h-full items-end gap-[3px] overflow-x-auto border-b border-line">
       <div
         v-for="w in windows"

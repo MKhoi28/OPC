@@ -107,14 +107,14 @@ onUnmounted(() => {
 
 <template>
   <div class="flex h-full flex-col">
-    <header class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-deep px-5 py-3">
-      <span class="flex items-center gap-3 text-lg font-bold tracking-[0.2em]"><img src="/logo.svg" alt="" class="h-6" /> TRACEON</span>
+    <header class="flex flex-wrap items-center gap-x-6 gap-y-2 bg-ink px-5 py-3 text-white">
+      <span class="flex items-center gap-2 text-lg font-bold"><img src="/icon.svg" alt="" class="size-7" /> TraceOn</span>
       <nav class="flex gap-1">
         <button
           v-for="[id, name] in [['calls', 'Cuộc gọi'], ['images', 'Tin nhắn và mã QR']] as const"
           :key="id"
           class="rounded-md px-3 py-1.5"
-          :class="tab === id ? 'bg-white font-semibold text-navy' : 'hover:bg-white/10'"
+          :class="tab === id ? 'bg-white font-semibold text-ink' : 'hover:bg-white/10'"
           :aria-current="tab === id ? 'page' : undefined"
           @click="tab = id"
         >
@@ -122,17 +122,17 @@ onUnmounted(() => {
         </button>
       </nav>
       <button class="ml-auto flex items-center gap-2 rounded-md px-3 py-1.5 hover:bg-white/10" @click="connection?.showModal()">
-        <span class="size-2.5 rounded-full" :class="trouble ? 'bg-alarm' : server ? 'bg-calm' : 'bg-beam'" />
+        <span class="size-2.5 rounded-full" :class="trouble ? 'bg-red-400' : server ? 'bg-emerald-400' : 'bg-signal'" />
         {{ trouble || (server ? "Đã kết nối" : "Đang kết nối") }}
       </button>
     </header>
-    <p v-if="server?.model === 'stub'" class="bg-watch px-5 py-1.5 text-sm text-deep">
+    <p v-if="server?.model === 'stub'" class="bg-watch-pale px-5 py-1.5 text-sm">
       Máy chủ đang chạy thử: lời thoại và mức rủi ro là kịch bản có sẵn, không phải kết quả thật.
     </p>
 
     <main v-show="tab === 'calls'" class="flex min-h-0 flex-1 flex-col max-lg:overflow-y-auto lg:grid lg:grid-cols-[21rem_1fr] lg:grid-rows-1">
       <CallQueue v-model:search="search" :rows="rows" :current="shown?.call_id" @open="open" />
-      <div class="flex flex-col bg-panel max-lg:order-first max-lg:shrink-0 lg:min-h-0">
+      <div class="flex flex-col bg-white max-lg:order-first max-lg:shrink-0 lg:min-h-0">
         <CallFeed @message="onStream" @end="onFeedEnd" />
         <p v-if="problem" role="alert" class="px-6 pt-4 text-alarm">{{ problem }}</p>
         <CallView
@@ -155,7 +155,7 @@ onUnmounted(() => {
       </div>
     </main>
 
-    <dialog ref="connection" class="m-auto w-[min(28rem,92vw)] rounded-xl border border-line bg-navy p-6 text-white backdrop:bg-deep/70" aria-labelledby="connection-title">
+    <dialog ref="connection" class="m-auto w-[min(28rem,92vw)] rounded-xl p-6 text-ink backdrop:bg-ink/50" aria-labelledby="connection-title">
       <h2 id="connection-title" class="mb-4 text-xl font-bold">Kết nối máy chủ</h2>
       <ConnectionForm />
       <button class="btn mt-5 w-full" @click="connection?.close()">Đóng</button>

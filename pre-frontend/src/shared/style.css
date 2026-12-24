@@ -5,17 +5,17 @@
 
 @theme {
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
-  /* the TraceOn palette: mostly navy, white text, cyan only for what the app detects or points at */
-  --color-navy: #0f1b3d; /* Navy Night: the page */
-  --color-deep: #070a14; /* Deep Space: bars, and text on bright fills */
-  --color-panel: #0b1329; /* halfway between the two: cards, fields */
-  --color-soft: #a9bcd3; /* Steel Mist: secondary text */
-  --color-line: #3b4862; /* Steel Mist at about 30% on Navy Night */
-  --color-signal: #67e8f9; /* Cyan Scan */
-  --color-beam: #22d3ee; /* Cyan Beam: analysis in progress */
-  --color-alarm: #f43f5e; /* Scam Alert */
-  --color-watch: #fbbf24; /* Caution */
-  --color-calm: #34d399; /* Safe */
+  --color-ink: #17324d;
+  --color-soft: #536a7e;
+  --color-line: #cddae3;
+  --color-mist: #ebf1f5;
+  --color-signal: #8fb4c8;
+  --color-watch: #b86e00;
+  --color-watch-pale: #fdf1dc;
+  --color-alarm: #c22f1d;
+  --color-alarm-pale: #fdeae6;
+  --color-calm: #17706a;
+  --color-calm-pale: #e0f1ee;
 }
 
 @layer base {
@@ -25,9 +25,8 @@
     height: 100%;
   }
   body {
-    background: var(--color-navy);
-    color: white;
-    color-scheme: dark; /* scrollbars, pickers and the browser's own controls */
+    background: var(--color-mist);
+    color: var(--color-ink);
     line-height: 1.5;
   }
   button,
@@ -43,7 +42,6 @@
   label:has(input[type="file"]:focus-visible) {
     outline: 3px solid var(--color-signal);
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--color-deep); /* so it also shows on bright fills */
   }
   @media (prefers-reduced-motion: reduce) {
     * {
@@ -56,12 +54,12 @@
 
 @layer components {
   .field {
-    @apply mt-1 block w-full rounded-md border border-soft/60 bg-panel px-3 py-2 text-white disabled:opacity-60;
+    @apply mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 text-ink disabled:opacity-60;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-white px-4 py-2 font-semibold text-navy hover:bg-white/90 disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 font-semibold text-white hover:bg-ink/90 disabled:opacity-45;
   }
   .btn-quiet {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-soft/60 bg-panel px-4 py-2 font-semibold text-white hover:border-signal disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-white px-4 py-2 font-semibold text-ink hover:border-signal disabled:opacity-45;
   }
 }

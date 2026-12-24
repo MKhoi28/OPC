@@ -38,17 +38,14 @@ watch(
       <p class="text-soft">Gọi lúc {{ when(row.started_at) }}, {{ row.active ? "đang diễn ra" : `dài ${duration(row.duration_s)}` }}</p>
     </div>
 
-    <div v-if="row.alert_at_s !== null" class="rounded-xl border border-alarm bg-panel p-5">
+    <div v-if="row.alert_at_s !== null" class="rounded-xl bg-alarm-pale p-5">
       <p class="text-xl font-bold text-alarm">Có dấu hiệu lừa đảo</p>
       <ul class="mt-2 list-disc pl-5">
         <li v-for="h in hookNames(row.hooks)" :key="h">{{ h }}</li>
       </ul>
       <p class="mt-3">Nếu bạn đã chuyển tiền hoặc đọc mã OTP, hãy gọi ngay cho ngân hàng của bạn.</p>
     </div>
-    <p v-else-if="!row.active && row.duration_s === 0" class="rounded-xl border border-line bg-panel p-5">
-      Cuộc gọi quá ngắn nên chưa được phân tích.
-    </p>
-    <p v-else-if="!row.active" class="rounded-xl border border-calm bg-panel p-5">
+    <p v-else-if="!row.active" class="rounded-xl bg-calm-pale p-5">
       Không thấy dấu hiệu lừa đảo. Kết quả này có thể sót, nên nếu nghi ngờ bạn vẫn có thể báo cáo.
     </p>
 

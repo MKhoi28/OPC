@@ -19,7 +19,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from msg_check import text
-from msg_check.check import MAX_PIXELS, ImageError, check_image, open_image, warm_up
+from msg_check.check import ImageError, check_image, open_image, warm_up
 
 APP_MAX_BYTES = 5 * 1024 * 1024
 APP_MAX_SIDE = 2400
@@ -35,11 +35,10 @@ class Case:
 
 
 def fit(data: bytes) -> bytes:
-    """The app shrinks big photos before it sends them (fit() in shared/api.ts)."""
-    image = Image.open(io.BytesIO(data))  # reads only the header
-    if len(data) <= APP_MAX_BYTES and image.width * image.height <= MAX_PIXELS:
+    """The app shrinks files over 5 MiB before it sends them (fit() in shared/api.ts)."""
+    if len(data) <= APP_MAX_BYTES:
         return data
-    image = ImageOps.exif_transpose(image)
+    image = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
     image.thumbnail((APP_MAX_SIDE, APP_MAX_SIDE))
     out = io.BytesIO()
     image.convert("RGB").save(out, "JPEG", quality=90)

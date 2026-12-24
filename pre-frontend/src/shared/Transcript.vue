@@ -20,7 +20,7 @@ defineExpose({
       <span v-else-if="w.status === 'error'" class="text-watch">Không phân tích được đoạn này</span>
       <span v-else>
         <template v-for="(part, i) in highlight(w.transcript ?? '', w.flags)" :key="i">
-          <mark v-if="part.hook && part.hook !== 'none'" class="rounded-sm bg-alarm px-0.5 font-semibold text-deep">{{ part.text }}</mark>
+          <mark v-if="part.hook && part.hook !== 'none'" class="rounded-sm bg-alarm-pale px-0.5 font-semibold text-alarm">{{ part.text }}</mark>
           <template v-else>{{ part.text }}</template>
         </template>
         <span v-if="w.flags?.length" class="block text-sm text-soft">{{ hookNames(w.flags.map((f) => f.hook)).join(", ") }}</span>

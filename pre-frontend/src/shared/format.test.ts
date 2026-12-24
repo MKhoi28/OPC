@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clock, duration, flagText, highlight, hookNames, imageVerdict, level, needsReview, sortQueue, when, whenShort } from "./format.ts";
+import { clock, duration, flagText, highlight, hookNames, level, needsReview, sortQueue, when } from "./format.ts";
 import { toPcm16 } from "./pcm.ts";
-import type { CallRow, ImageResult, LinkCheck, QrCode } from "./types.ts";
+import type { CallRow } from "./types.ts";
 
 const row = (over: Partial<CallRow> = {}): CallRow => ({
   call_id: "c", caller: "0901", callee: "0987", active: false, max_call_risk: 10, alert_at_s: null,
@@ -47,33 +47,6 @@ test("words for hooks, flags and risk", () => {
   assert.deepEqual([39, 40, 74, 75].map(level), ["low", "watch", "watch", "high"]);
 });
 
-test("the verdict on a checked image never sounds safer than the check was", () => {
-  const image = (over: Partial<ImageResult> = {}): ImageResult => ({
-    alert: false, qr_codes: [], text: null, text_risk: null, reasons: [], links: [], ...over,
-  });
-  const code = (type: QrCode["type"], over: Partial<QrCode> = {}): QrCode => ({
-    type, data: "x", link: null, vietqr: null, flags: [], alert: false, ...over,
-  });
-  const vietqr = {
-    bank: "ACB", bin: "970416", account: "1", name: null, amount: null, currency: "VND", note: null, checksum_ok: true,
-  };
-  const shortened: LinkCheck = {
-    url: "bit.ly/a", host: "bit.ly", flags: [{ code: "shortener", message: "", alert: false }], alert: false,
-  };
-  const tone = (over: Partial<ImageResult>) => imageVerdict(image(over)).tone;
-
-  assert.equal(tone({}), "plain"); // nothing found
-  assert.equal(tone({ alert: true, text: "a", text_risk: 90 }), "alarm");
-  assert.deepEqual([39, 40, 74].map((text_risk) => tone({ text: "a", text_risk })), ["calm", "watch", "watch"]);
-  assert.equal(tone({ text: "a" }), "watch"); // read, but not scored
-  assert.equal(tone({ text: "a", text_risk: 1, links: [shortened] }), "watch");
-  assert.equal(tone({ qr_codes: [code("link", { link: shortened })] }), "watch");
-  assert.equal(tone({ qr_codes: [code("other"), code("other")] }), "plain"); // no rule looked at these
-  assert.equal(tone({ qr_codes: [code("other"), code("vietqr", { vietqr })] }), "calm");
-  assert.match(imageVerdict(image({ qr_codes: [code("vietqr", { vietqr })] })).advice, /tên và số tài khoản/);
-  assert.match(imageVerdict(image({ alert: true }), true).title, /chuyển quản trị viên/);
-});
-
 test("times", () => {
   assert.equal(clock(65.9), "1:05");
   assert.equal(duration(59.6), "1 phút 0 giây");
@@ -81,8 +54,6 @@ test("times", () => {
   const noon = new Date(2026, 11, 22, 12, 5);
   assert.equal(when(noon.getTime() / 1000, noon), "12:05");
   assert.equal(when(noon.getTime() / 1000, new Date(2026, 11, 23)), "12:05 ngày 22/12");
-  const at = (day: number) => whenShort(noon.getTime() / 1000, new Date(2026, 11, day, 0, 1));
-  assert.deepEqual([22, 23, 24].map(at), ["Hôm nay, 12:05", "Hôm qua, 12:05", "22/12, 12:05"]);
 });
 
 test("PCM16 conversion scales and clips", () => {
