@@ -36,10 +36,12 @@
           </a>
         </div>
         <!-- The video: put its address in data-src, a file in public/ ("./story.mp4") or an embed link
-             (https://www.youtube-nocookie.com/embed/...). Empty: the button is off and says "Coming soon". -->
+             (https://www.youtube-nocookie.com/embed/...). Empty: the button is off and says "Coming soon".
+             The picture under the button is the .poster image: change its video ID too. -->
         <div class="focus">
           <div class="film" data-src="https://www.youtube-nocookie.com/embed/FVouNnlUGAY">
             <button type="button" disabled>
+              <img class="poster" src="https://i.ytimg.com/vi/FVouNnlUGAY/hqdefault.jpg" alt="" />
               <svg class="scope" viewBox="-200 -200 400 400" aria-hidden="true">
                 <circle class="dial" r="184" pathLength="72" />
                 <circle class="ring" r="132" />
@@ -160,6 +162,14 @@
         <!-- One <li> per member. Without a photo, the ring shows their initials: <span class="face" aria-hidden="true">BN</span> -->
         <ul>
           <li>
+            <img class="face" src="/src/img/team/ngan.webp" width="112" height="112" loading="lazy" alt="" />
+            <div>
+              <h3 lang="vi">Nguyễn Gia Ngân</h3>
+              <p>Leader, media</p>
+              <a class="social" href="https://www.facebook.com/100078650282104/" target="_blank" rel="noopener" aria-label="Nguyễn Gia Ngân on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#facebook" /></svg></a>
+            </div>
+          </li>
+          <li>
             <span class="face" aria-hidden="true">BN</span>
             <div>
               <h3 lang="vi">Lê Nguyễn Bá Nguyên</h3>
@@ -181,14 +191,6 @@
               <h3 lang="vi">Châu Hoàng Tuấn</h3>
               <p>Media, presenter</p>
               <a class="social" href="https://www.facebook.com/100054481356845/" target="_blank" rel="noopener" aria-label="Châu Hoàng Tuấn on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#facebook" /></svg></a>
-            </div>
-          </li>
-          <li>
-            <img class="face" src="/src/img/team/ngan.webp" width="112" height="112" loading="lazy" alt="" />
-            <div>
-              <h3 lang="vi">Nguyễn Gia Ngân</h3>
-              <p>Leader, media</p>
-              <a class="social" href="https://www.facebook.com/100078650282104/" target="_blank" rel="noopener" aria-label="Nguyễn Gia Ngân on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#facebook" /></svg></a>
             </div>
           </li>
           <li>

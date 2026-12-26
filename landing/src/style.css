@@ -227,6 +227,26 @@ main:focus {
   font: inherit;
   cursor: pointer;
 }
+/* the video's own picture, shaded behind the play button and its name so both stand out */
+.film .poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.film button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#0000 55%, var(--deep)),
+    radial-gradient(closest-side, #070a14e6 30%, #070a1499 65%, #070a1466);
+}
+.scope,
+.film-text {
+  z-index: 1; /* above the shade */
+}
 .film button:disabled {
   cursor: default;
 }

@@ -19,7 +19,7 @@ const watcher = new IntersectionObserver(listen, { rootMargin: "0px 0px -40% 0px
 lines.forEach((l) => watcher.observe(l));
 call.classList.add("live"); // without this script, every phrase is simply marked
 
-// The video: nothing loads from another site until someone presses play.
+// The video: only its picture loads from YouTube; the player loads when someone presses play.
 const film = document.querySelector<HTMLElement>(".film")!;
 const src = film.dataset.src;
 if (src) {
