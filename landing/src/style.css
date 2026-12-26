@@ -653,7 +653,7 @@ footer {
   .wrap {
     width: min(100% - 8rem, 100rem);
   }
-  /* exactly one screen: the film takes the height that the headline leaves */
+  /* exactly one screen: the headline sits midway between the menu and the film, which takes the height left */
   :root {
     --h1: clamp(2.5rem, min(7.2vw, 13svh), 9rem);
   }
@@ -662,20 +662,22 @@ footer {
     width: min(100% - 8rem, max(100rem, 70vw));
   }
   .hero-grid {
-    --above: 5.75rem;
+    --above: 4rem; /* down to the bottom of the logo, near enough */
     --below: 2.5rem;
-    --between: 2rem;
-    grid-template: auto 1fr / 1fr auto;
-    gap: var(--between) 3.5rem;
+    --around: 1.5rem; /* least room over and under the headline */
+    grid-template: 1fr auto / 1fr auto;
+    gap: 0 3.5rem;
     min-height: 100svh;
     padding-block: var(--above) var(--below);
   }
   .hero .focus {
     align-self: end;
-    width: clamp(24rem, (100svh - var(--above) - var(--between) - var(--below) - 1.96 * var(--h1)) * 16 / 9, min(62vw - 5rem, max(64rem, 45vw)));
+    width: clamp(24rem, (100svh - var(--above) - 2 * var(--around) - var(--below) - 1.96 * var(--h1)) * 16 / 9, min(62vw - 5rem, max(64rem, 45vw)));
   }
   .hero h1 {
     grid-column: 1 / -1;
+    align-self: center;
+    margin-block: var(--around);
   }
   .scope {
     padding: 3%;
