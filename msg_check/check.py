@@ -55,7 +55,8 @@ def check_image(data: bytes) -> dict:
             cv2.fillConvexPoly(image, corners.astype(np.int32), (255, 255, 255))
         message, clf = ocr.read_text(image), text.model()
         qr_codes = [check_code(content, clf) for content, _ in codes]
-        risk, reasons = text.score(message, clf) if message and clf else (None, [])
+        scored = message and clf and not text.is_english(message)
+        risk, reasons = text.score(message, clf) if scored else (None, [])
     links = [check_link(u) for u in find_links(message or "")]
     return {
         "alert": (risk or 0) >= ALERT_AT or any(x["alert"] for x in qr_codes + links),

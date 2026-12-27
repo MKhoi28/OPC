@@ -30,7 +30,7 @@ const res = await fetch(`${base}/check/image?token=${token}`, {
 | `alert` | `true` if anything in the image alerts on its own: a QR code, a link, or the text (`text_risk ≥ 75`). Same wording as calls: *"High scam risk — escalate to administrator"* |
 | `qr_codes` | every QR code found, in reading order (top to bottom); `[]` if none |
 | `text` | T25: the message text read from the image, lines joined by `\n`; `null` if there is none |
-| `text_risk` | T25: 0–100, how scam-like the text is; `null` if there is no text, or if the server has no training data to score it with (`text` is then still filled) |
+| `text_risk` | T25: 0–100, how scam-like the text is; `null` if there is no text, if the text is English (the classifier only learned Vietnamese), or if the server has no training data to score it with (`text` is then still filled) |
 | `reasons` | T25: up to 3 phrases of 4 words that pushed `text_risk` up, strongest first: `[{"phrase", "score"}]`; `score` is how far the log-odds fall without the phrase, so it can be above 1 |
 | `links` | T25: a link check (below) for every link found in the text |
 

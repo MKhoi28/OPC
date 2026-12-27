@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import unicodedata
 from functools import cache
 from pathlib import Path
@@ -21,12 +22,23 @@ SCRIPTS = DATASET.parent / "scripts"
 SCAM = "__label__scam"
 PHRASE_WORDS = 4
 MAX_REASONS = 3
+# common English words that no Vietnamese word looks like, even without accents ("the" is "thẻ")
+ENGLISH = frozenset("you your and is are of for we our us this with have has will from or".split())
 
 
 def plain(text: str) -> str:
     """Lower case, no accents: scam SMS often have none, and OCR gets some wrong."""
     letters = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
     return " ".join("".join(c for c in letters if not unicodedata.combining(c)).split())
+
+
+def is_english(text: str) -> bool:
+    """The classifier only learned Vietnamese, so its score for English text means nothing."""
+    # shortcut: knows only English, add a language detector if other languages turn up
+    words = re.findall(r"\w+", text.lower())
+    english = sum(w in ENGLISH for w in words)
+    accented = sum(plain(w) != w for w in words)
+    return english > max(accented, 0.08 * len(words))
 
 
 def load_messages(path: Path) -> list[tuple[str, bool]]:

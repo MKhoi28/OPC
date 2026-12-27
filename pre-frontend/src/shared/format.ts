@@ -61,7 +61,7 @@ export function imageVerdict(r: ImageResult, operator = false): { tone: Tone; ti
     return {
       tone: "watch",
       title: "Cần xem kỹ trước khi tin",
-      advice: "Máy chủ đọc được chữ nhưng chưa chấm được mức rủi ro.",
+      advice: "TraceOn chỉ chấm được tin nhắn tiếng Việt. Hãy tự đọc kỹ, nhất là khi ảnh đòi tiền hoặc mã OTP.",
     };
   // the server has no rule for these codes, so "no sign of a scam" would claim a check nobody made
   if (!r.text && r.qr_codes.every((q) => q.type === "other"))

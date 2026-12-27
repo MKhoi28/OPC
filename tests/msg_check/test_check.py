@@ -83,6 +83,13 @@ def test_without_the_dataset_the_text_is_returned_unscored(client, seen, monkeyp
     assert post(client, png()).json() == {**EMPTY, "text": "xin chao"}
 
 
+def test_english_text_is_unscored_but_its_links_are_checked(client, seen):
+    seen["text"] = "Confirm your account now or we will close it\nvietcombank-xacthuc.example"
+    r = post(client, png()).json()
+    assert r["text_risk"] is None and r["reasons"] == []
+    assert r["links"][0]["flags"][0]["code"] == "brand_mismatch"
+
+
 def test_empty_picture(client, seen):
     assert post(client, png()).json() == EMPTY
 

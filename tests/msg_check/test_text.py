@@ -3,7 +3,15 @@ import json
 import pytest
 
 from msg_check.ocr import join_lines
-from msg_check.text import OFFICIAL, load_conversations, load_messages, plain, score, train
+from msg_check.text import (
+    OFFICIAL,
+    is_english,
+    load_conversations,
+    load_messages,
+    plain,
+    score,
+    train,
+)
 
 SCAM = ["chuyển tiền ngay vào tài khoản an toàn", "đọc mã OTP cho em để mở khóa tài khoản",
         "bạn trúng thưởng, nộp phí để nhận giải", "tài khoản bị khóa, xác thực ngay"]  # fmt: skip
@@ -29,6 +37,16 @@ def test_accents_do_not_matter(clf):
     text = "Tài khoản bị KHÓA, đọc mã ngay"
     assert plain(text) == "tai khoan bi khoa, doc ma ngay"
     assert score(text, clf)[0] == score(plain(text), clf)[0]
+
+
+def test_only_english_is_left_unscored():
+    assert is_english("Send us the OTP code from your bank now to stop the report.")
+    assert is_english("Dear Minh Anh, you have been selected. Đặng Office")
+    for text in [*SCAM, *NORMAL]:
+        assert not is_english(text) and not is_english(plain(text))
+    assert not is_english("The tin dung cua ban bi khoa, lien he hotline de mo the")
+    assert not is_english("Shop gửi bạn link order nha, sale off for you only today")
+    assert not is_english("")
 
 
 def test_one_word(clf):

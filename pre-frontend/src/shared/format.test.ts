@@ -66,6 +66,7 @@ test("the verdict on a checked image never sounds safer than the check was", () 
   assert.equal(tone({ alert: true, text: "a", text_risk: 90 }), "alarm");
   assert.deepEqual([39, 40, 74].map((text_risk) => tone({ text: "a", text_risk })), ["calm", "watch", "watch"]);
   assert.equal(tone({ text: "a" }), "watch"); // read, but not scored
+  assert.match(imageVerdict(image({ text: "a" })).advice, /tiếng Việt/);
   assert.equal(tone({ text: "a", text_risk: 1, links: [shortened] }), "watch");
   assert.equal(tone({ qr_codes: [code("link", { link: shortened })] }), "watch");
   assert.equal(tone({ qr_codes: [code("other"), code("other")] }), "plain"); // no rule looked at these
