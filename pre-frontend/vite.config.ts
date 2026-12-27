@@ -10,6 +10,7 @@ export default defineConfig({
   server: {
     port: 1420, // fixed: tauri.conf.json and the server's ALLOWED_ORIGINS name it
     strictPort: true,
+    allowedHosts: [".trycloudflare.com"], // any Cloudflare quick tunnel; the leading dot means every subdomain
     host: process.env.TAURI_DEV_HOST || false,
     watch: { ignored: ["**/src-tauri/**"] },
   },

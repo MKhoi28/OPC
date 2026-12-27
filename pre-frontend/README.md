@@ -21,6 +21,16 @@ pnpm test
 
 In the console: choose an audio file, "Phát cuộc gọi". In the subscriber's page: turn protection on. "Thuê bao nhận" in the console must be the number in the subscriber's "Cài đặt" (both start as 0987654321).
 
+### Install it from the browser
+The subscriber's page can be installed as a web app, from the dev server too: open http://localhost:1420/ in Chrome or Edge and choose "Install". It still needs the dev server running: nothing is stored for offline use.
+
+Chrome on Android installs only from localhost or HTTPS, not from `http://<this computer>:1420/`. With the phone on USB (USB debugging on), pass both ports through, then open http://localhost:1420/ on the phone:
+```
+adb reverse tcp:1420 tcp:1420
+adb reverse tcp:8000 tcp:8000
+```
+On an iPhone, open the page in Safari, then Share, "Add to Home Screen".
+
 For another server, enter its address and token under the connection button (console) or "Cài đặt", "Kết nối máy chủ" (subscriber). The server must list the page's origin in `ALLOWED_ORIGINS`; localhost:1420 and the Tauri app are there by default.
 
 ## Build
@@ -40,7 +50,7 @@ adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-u
 On a phone, "Chọn ảnh tin nhắn hoặc mã QR" opens the gallery and "Chụp ảnh" the camera. The app shrinks photos over 5 MiB or 25 megapixels before sending them.
 
 ## Brand
-Colours are the TraceOn palette, named in `src/shared/style.css`. `public/logo.svg` is the logo for dark backgrounds; `public/icon.svg` is the same logo on Navy Night, the source of the app icons. Android shows only the middle of its icon, so it has its own drawing with more room, `src-tauri/icons/android-foreground.svg`.
+Colours are the TraceOn palette, named in `src/shared/style.css`. `public/logo.svg` is the logo for dark backgrounds; `public/icon.svg` is the same logo on Navy Night, the source of the app icons. Android shows only the middle of its icon, so it has its own drawing with more room, `src-tauri/icons/android-foreground.svg`. The web app's icons are `public/pwa-*.png`, made with `pnpm tauri icon --png` from `icon.svg` and, for Android, `src-tauri/icons/pwa-maskable.svg`.
 
 ## Code
 - `src/shared/`: `types.ts` (the server's messages), `api.ts` (settings, HTTP), `stream.ts` (call audio over WebSocket), `format.ts` (words, queue order, highlighting), and the parts both pages use.
