@@ -40,9 +40,10 @@ Demo calls (`s4` on the laptop, 2026-12-24; check them again on the Kaggle T4):
 Android gives other apps silence during a call, so the laptop listens instead. Tell the other person that the call is being analysed.
 1. Do steps 5-10 above with `s4`. "Thuê bao nhận" in the console must be the number in the phone app's "Cài đặt"; protection on.
 2. Take the call on a second phone, on **speaker**, 20-30 cm from the laptop, in a quiet room. Nothing else playing on the laptop.
+   In the phone app, clear the "Mã truy cập" box before typing the code: it starts with `dev`, hidden. Since 2026-12-31 "Kiểm tra kết nối" also checks the code; an app installed before that needs reinstalling.
 3. Console: "Dùng micro" when the call starts, "Kết thúc" when it ends. Alert in the console and on the phone app.
 
-Checked 2026-12-31 with recordings made to sound like a phone on speaker, fed to Chrome as its microphone: rp-010 alerts at 4 s, rp-015 at 14 s, rp-001 and rp-012 stay quiet. **Not yet checked with a real phone on a real desk.** On recorded role-play calls `s4` catches 5 of 10 scams and flags 3 of 10 normal calls, so rehearse the exact script.
+Checked 2026-12-31 with recordings made to sound like a phone on speaker, fed to Chrome as its microphone: rp-010 alerts at 4 s, rp-015 at 14 s, rp-001 and rp-012 stay quiet. **With a real phone on speaker (2026-12-31, one call, `s4` on the laptop):** a fake police call alerted 20 s after the caller began to speak, 2 s before they asked for money. The transcript had many wrong words. No real normal call of useful length yet: the only one was 6 s. On recorded role-play calls `s4` catches 5 of 10 scams and flags 3 of 10 normal calls, so rehearse the exact script.
 
 ## If something goes wrong
 | Problem | Do |

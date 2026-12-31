@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { health, settings } from "./api";
+import { health, listCalls, settings } from "./api";
 
 const result = ref<{ ok: boolean; text: string }>();
 const checking = ref(false);
@@ -8,6 +8,7 @@ async function check() {
   checking.value = true;
   try {
     const h = await health();
+    await listCalls({ callee: settings.myNumber }); // /health answers without a token, so this checks it
     result.value = { ok: true, text: `Đã kết nối. Mô hình đang chạy: ${h.model}.` };
   } catch (e) {
     result.value = { ok: false, text: (e as Error).message };
