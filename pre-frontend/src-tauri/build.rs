@@ -1,4 +1,4 @@
-use std::{env, fs};
+use std::{env, fs, path::Path};
 
 /// The Android project is generated and not in git, so every build makes these changes to it:
 /// (file under gen/android/app/src/main, the text to find, what to put in its place).
@@ -42,10 +42,21 @@ fn main() {
 }
 
 fn complete_android_project() {
-    println!("cargo:rerun-if-changed=android/Alarm.kt");
-    let alarm = "gen/android/app/src/main/java/vn/edu/hcmut/traceon/Alarm.kt";
-    println!("cargo:rerun-if-changed={alarm}");
-    fs::copy("android/Alarm.kt", alarm).expect("run `pnpm tauri android init` first");
+    let copies = [
+        ("android/Alarm.kt", "main/java/vn/edu/hcmut/traceon/Alarm.kt"),
+        ("android/MessageAnalyzer.kt", "main/java/vn/edu/hcmut/traceon/MessageAnalyzer.kt"),
+        ("android/test/MessageAnalyzerTest.kt", "test/java/vn/edu/hcmut/traceon/MessageAnalyzerTest.kt"),
+        ("android/generated/model.bin", "main/assets/model.bin"),
+        ("android/generated/links.tsv", "main/assets/links.tsv"),
+    ];
+    for (from, to) in copies {
+        let to = format!("gen/android/app/src/{to}");
+        println!("cargo:rerun-if-changed={from}");
+        println!("cargo:rerun-if-changed={to}");
+        assert!(fs::exists(from).unwrap(), "{from} is missing: run `python -m msg_check.phone` in the repo root");
+        fs::create_dir_all(Path::new(&to).parent().unwrap()).unwrap();
+        fs::copy(from, &to).expect("run `pnpm tauri android init` first");
+    }
     for (file, find, put) in ANDROID {
         let path = format!("gen/android/app/src/main/{file}");
         println!("cargo:rerun-if-changed={path}");

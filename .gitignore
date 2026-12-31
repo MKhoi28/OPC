@@ -20,3 +20,6 @@ testdataset/
 
 # real message screenshots: personal, and test images never go in git
 Scam images/
+
+# trained weights and dataset text for the phone: python -m msg_check.phone
+pre-frontend/src-tauri/android/generated/
