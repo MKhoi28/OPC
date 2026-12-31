@@ -70,3 +70,63 @@ __label__scam Tòa án nhân dân triệu tập ông/bà vì khoản nợ quá h
 __label__scam Google: Tài khoản của bạn bị tấn công. Gọi ngay số hỗ trợ và cài phần mềm điều khiển từ xa để nhân viên xử lý giúp.
 __label__scam Facebook: Trang của bạn vi phạm bản quyền và sẽ bị xóa sau 24 giờ. Bấm vào link kháng nghị và nhập mật khẩu cùng mã xác thực.
 __label__scam Ngân hàng hỗ trợ thu hồi tiền bị lừa. Anh chị chuyển trước 10% phí hồ sơ, bên em sẽ lấy lại toàn bộ tiền trong ngày.
+__label__normal VCB 31/12 08:15 TK 1023xxx456 +3,200,000. SD 5,118,420 VND. ND: NGUYEN VAN B chuyen tien.
+__label__normal Agribank: 10h22p 28/12 TK 6200xxx118: -1,500,000 VND. ND: rut tien ATM. SD: 740,215 VND.
+__label__normal TPBank: Quý khách vừa thanh toán 86.000đ tại Highlands Coffee bằng thẻ đuôi 4471. Số dư khả dụng 2.310.500đ.
+__label__normal VPBank: Thẻ đuôi 0921 của Quý khách đã được kích hoạt thành công trên ứng dụng. Cảm ơn Quý khách đã sử dụng dịch vụ.
+__label__normal Sacombank: Khoan vay so xxx231 den han thanh toan ngay 05/01, so tien 2,140,000 VND. Quy khach vui long dam bao so du tai khoan truoc ngay den han.
+__label__normal MB: Tài khoản của Quý khách đã đăng nhập trên thiết bị mới lúc 20:14. Nếu là Quý khách, vui lòng bỏ qua tin nhắn này.
+__label__normal VietinBank: Từ 01/01 biểu phí dịch vụ SMS thay đổi. Quý khách xem chi tiết trong ứng dụng iPay hoặc tại quầy giao dịch.
+__label__normal ZaloPay: Bạn vừa nhận 200.000đ từ Trần Minh. Lời nhắn: tiền ăn trưa.
+__label__normal Momo: Thanh toán hóa đơn nước tháng 12 thành công, số tiền 145.200đ. Mã giao dịch 3391xxx77.
+__label__normal Quý khách đã đổi mật khẩu ngân hàng điện tử thành công lúc 09:41. Nếu không thực hiện, gọi ngay số hotline in sau thẻ.
+__label__normal Ma OTP dang nhap ngan hang so cua Quy khach la 118273. Tuyet doi KHONG chia se ma nay. Ma het han sau 90 giay.
+__label__normal Grab: 4471 là mã kích hoạt của bạn. Đừng đưa mã này cho người khác.
+__label__normal TikTok: mã xác minh của bạn là 552901, có hiệu lực trong 5 phút.
+__label__normal Viettel: Quý khách đã dùng hết dung lượng data tốc độ cao của gói MXH100. Để mua thêm, soạn tin theo cú pháp gửi 191 hoặc vào ứng dụng My Viettel.
+__label__normal [TB] Viettel: Goi cuoc V120B cua Quy khach duoc gia han thanh cong den ngay 28/01, gia 120.000d. Chi tiet LH 198 (0d).
+__label__normal [QC] Vinaphone: Uu dai 50% gia tri the nap trong ngay 31/12 cho thue bao tra truoc. De tu choi nhan tin quang cao soan TC gui 18001091.
+__label__normal [QC] MobiFone tang 2GB data khi dang ky goi C90N trong thang 1. Soan DK C90N gui 9084. Tu choi QC, soan TC gui 9241.
+__label__normal MobiFone chúc mừng năm mới Quý khách! Cảm ơn Quý khách đã đồng hành cùng MobiFone trong năm qua.
+__label__normal Viettel: Thuê bao của Quý khách sẽ tạm dừng gọi đi từ ngày 05/01 do hết hạn sử dụng. Quý khách vui lòng nạp thẻ để tiếp tục sử dụng dịch vụ.
+__label__normal FPT Telecom: Cước Internet tháng 12 của Quý khách là 235.000đ. Quý khách thanh toán trên ứng dụng Hi FPT hoặc tại quầy trước ngày 10/01.
+__label__normal J&T Express: Đơn 8412xxx09 đang trên đường giao, dự kiến giao trước 18h hôm nay. Tiền thu hộ 0đ.
+__label__normal Shopee: Đơn hàng của bạn đã rời kho và sẽ đến trong 2 ngày tới. Theo dõi đơn trong mục Đơn mua trên ứng dụng.
+__label__normal SPX: Shipper se giao don hang cho ban trong hom nay. Neu ban van, vui long hen lai gio giao tren ung dung Shopee.
+__label__normal Tiki: Yêu cầu đổi trả của bạn đã được duyệt. Nhân viên sẽ đến lấy hàng vào ngày mai, bạn vui lòng đóng gói sản phẩm.
+__label__normal Cap nuoc Cho Lon: Ky 12/2026 quy khach su dung 14m3, so tien 168.400d. Thanh toan tu 02/01 den 09/01.
+__label__normal EVNHCMC: Tạm ngưng cung cấp điện từ 07h30 đến 11h30 ngày 04/01 tại một phần đường Lý Thường Kiệt để bảo trì lưới điện.
+__label__normal BHXH TPHCM: Thẻ bảo hiểm y tế của ông/bà hết hạn ngày 31/12. Ông/bà liên hệ đại lý thu hoặc cơ quan bảo hiểm xã hội nơi cư trú để gia hạn.
+__label__normal UBND phường thông báo họp tổ dân phố lúc 19h30 thứ sáu tại nhà văn hóa khu phố 3. Kính mời bà con tham dự đầy đủ.
+__label__normal Bo Y te khuyen cao nguoi dan tiem nhac vac xin cum mua dong. Lien he tram y te phuong de dang ky lich tiem.
+__label__normal Nhà trường thông báo lịch nghỉ Tết từ ngày 01/02 đến hết ngày 14/02. Phụ huynh theo dõi bài tập của con trên sổ liên lạc điện tử.
+__label__normal Phòng Đào tạo: Lịch thi cuối kỳ đã có trên cổng thông tin. Sinh viên kiểm tra phòng thi và mang theo thẻ sinh viên.
+__label__normal Phòng khám nha khoa nhắc bạn có lịch hẹn lúc 15h chiều mai với bác sĩ Hạnh. Nếu bận bạn nhắn lại để đổi lịch.
+__label__normal CGV: Bạn đã đặt 2 vé phim lúc 19h45 ngày 02/01, ghế F7 F8. Đưa mã trong ứng dụng cho nhân viên soát vé.
+__label__normal Vietjet: Chuyến bay của bạn khởi hành lúc 06:20 ngày 03/01. Bạn làm thủ tục trực tuyến trước 24 giờ để chọn chỗ.
+__label__normal Google: Mật khẩu của bạn vừa được thay đổi. Nếu bạn không thực hiện, hãy vào mục bảo mật trong tài khoản để kiểm tra.
+__label__normal Ngân hàng cảnh báo thủ đoạn giả danh công an, yêu cầu chuyển tiền để điều tra. Cơ quan chức năng không làm việc qua điện thoại. Quý khách hãy cảnh giác.
+__label__scam Agribank: Tai khoan cua ban dang nhap tu thiet bi la tai Ha Noi. Neu khong phai ban, truy cap agribank-huy.top de huy lien ket ngay.
+__label__scam MB Bank thong bao: Sinh trac hoc cua quy khach het han. Vui long xac thuc tai mbbank-sinhtrachoc.vip truoc 17h hom nay, neu khong the se bi khoa.
+__label__scam Sacombank: Thẻ tín dụng của bạn phát sinh phí thường niên 3.890.000đ. Để hủy thẻ và không mất phí, liên hệ nhân viên qua Zalo và đọc số thẻ.
+__label__scam ACB: Hệ thống đang nâng cấp, quý khách đăng nhập lại qua link sau để không bị gián đoạn giao dịch, nhập tên đăng nhập, mật khẩu và mã OTP.
+__label__scam Bạn có một khoản tiền 8.600.000đ chuyển nhầm đang chờ xử lý. Bấm link xác nhận để nhận tiền trước khi hệ thống thu hồi.
+__label__scam Vay nhanh 100 triệu không cần thế chấp, nợ xấu vẫn duyệt. Kết bạn Zalo và đóng phí hồ sơ 500.000đ để được giải ngân trong 10 phút.
+__label__scam Tuyen CTV lam viec tai nha, chi can like video, thu nhap 500k den 2 trieu/ngay. Nap truoc 300k de nhan nhiem vu dau tien, hoan tien ngay.
+__label__scam Bạn đã hoàn thành nhiệm vụ 3. Để rút 4.500.000đ hoa hồng, bạn cần nạp thêm 2.000.000đ để mở khóa đơn hàng cuối cùng.
+__label__scam Chuyên gia bên em đảm bảo lợi nhuận 30% mỗi tuần, vào nhóm Telegram nhận lệnh miễn phí, nạp tối thiểu 5 triệu là có lãi ngay.
+__label__scam Viettel tri an khach hang: thue bao cua ban duoc tang iPhone 17. Truy cap viettel-triantet.xyz dien thong tin the ngan hang de nhan qua.
+__label__scam Vinaphone: SIM cua quy khach se bi thu hoi trong hom nay vi chua chinh chu. Goi lai so nay va doc ma xac thuc de duoc ho tro.
+__label__scam Buu pham quoc te cua ban bi hai quan giu. Vui long chuyen 6.800.000d phi thong quan vao tai khoan nhan vien de nhan hang trong ngay.
+__label__scam Giao hàng nhanh: Đơn của bạn thiếu số nhà. Cập nhật lại địa chỉ và thanh toán phí 9.900đ bằng thẻ tại ghn-capnhat.site.
+__label__scam Cảnh sát giao thông: Xe của bạn vi phạm vượt đèn đỏ ngày 20/12. Tải ứng dụng VNeTraffic theo link đính kèm để xem hình ảnh và nộp phạt.
+__label__scam Công an phường mời anh chị bổ sung thông tin VNeID. Không cần lên phường, kết bạn Zalo cán bộ để được hướng dẫn cài phần mềm tại nhà.
+__label__scam Co quan dieu tra thong bao ong/ba co lenh bat tam giam. Giu bi mat, chuyen toan bo so du vao tai khoan cua vien kiem sat de xac minh.
+__label__scam Bộ Y tế: Bạn được hỗ trợ 3.500.000đ bảo hiểm. Bấm link điền số căn cước, số tài khoản và mật khẩu để nhận hỗ trợ trước ngày mai.
+__label__scam Điện lực: Hóa đơn tiền điện của bạn quá hạn, nhân viên sẽ đến cắt điện chiều nay. Thanh toán ngay qua mã QR này để không bị cắt.
+__label__scam Cap nuoc: Quy khach no cuoc 2 thang. Cai app theo link capnuoc-hcm.top de thanh toan, qua 12h se ngung cap nuoc.
+__label__scam Trường học: Bạn được chọn nhận học bổng du học toàn phần. Phụ huynh chuyển 15 triệu chứng minh tài chính vào tài khoản sau, sẽ hoàn lại sau 1 ngày.
+__label__scam Khách sạn xác nhận phòng của bạn, vui lòng chuyển khoản đủ 100% tiền cọc. Bạn chuyển sai nội dung rồi, chuyển lại lần nữa hệ thống sẽ hoàn lần đầu.
+__label__scam Bạn trúng vé xem ca nhạc miễn phí. Chuyển 250.000đ phí giữ chỗ và gửi ảnh căn cước hai mặt cho bên em để xuất vé.
+__label__scam Me oi con mat dien thoai roi, day la so moi cua con. Me chuyen gap cho con 5 trieu vao tai khoan nay de con dong hoc phi nha, chieu con giai thich sau.
+__label__scam Netflix: Thanh toán của bạn bị từ chối, tài khoản sẽ bị khóa hôm nay. Cập nhật lại số thẻ và mã CVV tại netflix-giahan.shop.

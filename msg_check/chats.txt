@@ -1,0 +1,86 @@
+__label__normal t rảnh cả tuần á, m set lịch đi r t ra, mà nhớ báo trước 1 ngày nha
+__label__normal ê mai lớp mình học phòng nào v, t quên mất tiu, nt lại t vs
+__label__normal bài này khó vãi, t làm tới câu 3 là bí, m làm xong chưa cho t xem ké vs
+__label__normal đi ăn bún bò k, quán gần cổng sau á, 6h t qua chở, đội nón bảo hiểm giùm cái
+__label__normal hôm nay sếp họp dài quá trời, giờ mới ra khỏi công ty, chắc 8h t mới tới nơi
+__label__normal t đẩy code lên git r á, m pull về chạy thử coi còn lỗi k, có gì nt t sửa tiếp
+__label__normal cái app bị crash khi bấm nút đăng nhập, m check log server giúp t, chắc do token hết hạn
+__label__normal model train xong r, acc lên đc 90%, mà test trên data thật còn báo nhầm nhiều, để t chỉnh thêm
+__label__normal slide t làm xong phần đầu r, còn phần demo m làm nha, thứ 6 thuyết trình r đó
+__label__normal thầy mới dời deadline qua tuần sau á, đỡ ghê, t còn chưa viết dòng nào
+__label__normal nhóm mình thiếu 1 người làm frontend, m biết ai rảnh k rủ vô luôn cho đủ
+__label__normal mẹ ơi con về trễ xíu nha, mẹ ăn cơm trước đi, con ăn ngoài với bạn r
+__label__normal con nhớ uống thuốc nha, thuốc mẹ để trên bàn á, uống sau khi ăn no
+__label__normal ba đón bé Na lúc 4h rưỡi nha, em kẹt họp r, nhớ mang theo áo mưa
+__label__normal chị ơi cuối tuần này về quê k, ngoại nhắc hoài á, em đặt vé xe luôn cho hai chị em
+__label__normal anh ơi em gửi file báo giá r á, anh coi giúp em, có gì mai mình chốt vs khách
+__label__normal t ck m tiền cơm trưa r đó, 45k, check thử tới chưa
+__label__normal chuyển t tiền trà sữa hôm bữa nha, 38k thôi, k gấp đâu khi nào rảnh thì ck
+__label__normal m ck t 200k tiền đá banh tháng này nha, sân tăng giá r, ai đóng r thì t tick vô danh sách
+__label__normal quỹ lớp tháng này mỗi bạn 50k, mấy bạn ck cho lớp trưởng hoặc đưa tiền mặt cũng được, hạn cuối tuần
+__label__normal cho t mượn 200k đi, mai lãnh lương t trả liền, gặp ở trường t lấy tiền mặt cũng đc
+__label__normal tiền nhà tháng này 2tr8 nha em, điện nước tính riêng, em ck như mọi tháng cho cô là được
+__label__normal shop ơi áo này còn size M k ạ, ship về Bình Thạnh bao nhiêu, em lấy 1 cái màu đen
+__label__normal dạ còn size M nha chị, ship 25k, chị cho em xin địa chỉ với số điện thoại em lên đơn, nhận hàng rồi thanh toán ạ
+__label__normal hàng mình đóng gói xong r, chiều nay gửi, chắc mốt bạn nhận đc, có gì nhắn mình
+__label__normal bạn ơi phòng trọ còn trống k, mình muốn qua xem chiều nay, có chỗ để xe k ạ
+__label__normal em ơi shipper tới dưới nhà r nha, xuống lấy giúp anh, 135k
+__label__normal chị để hàng ở bảo vệ giúp em nha, tối em về lấy, em ck tiền cho anh r đó
+__label__normal tối nay ai chơi game k, vô 1 trận r ngủ, server mới update xong á
+__label__normal acc t lên rank r nha, m chơi con tướng đó dở quá, đổi con khác đi
+__label__normal skin này đang giảm giá trong game á, nạp 50k là đủ mua, mà thôi để tháng sau
+__label__normal gửi m link phim nè https://www.youtube.com/watch?v=abc123, coi đi hay lắm, khúc cuối buồn muốn khóc
+__label__normal ê vô nhóm discord của lớp đi, link t ghim trong nhóm zalo á, tối nay họp online
+__label__normal m điền form này giúp t vs, khảo sát môn học thôi, 2 phút là xong, cảm ơn nhiều nha
+__label__normal nay trời mưa to quá, đường ngập r, m đi cẩn thận nha, tới nơi nt t cái
+__label__normal hahaha cười xỉu, sao nó nói v đc hay ghê, t cap màn hình lại r
+__label__normal sinh nhật vui vẻ nha, chúc m tuổi mới nhiều sức khỏe, học giỏi, sớm có bồ
+__label__normal ngủ chưa, t kể này nghe nè, hôm nay gặp lại nhỏ bạn cấp 2 mà nó k nhận ra t luôn
+__label__normal bác sĩ nói k sao, chỉ viêm họng thôi, uống thuốc vài bữa là khỏi, mẹ đừng lo
+__label__normal em nộp hồ sơ thực tập r á, chiều nay người ta gọi phỏng vấn, run quá trời
+__label__normal lương tháng này về r, tối nay t bao, muốn ăn gì chọn đi, dưới 500k thôi nha
+__label__normal t đang viết phần báo cáo về lừa đảo qua mạng, m có số liệu nào k gửi t vs
+__label__normal cẩn thận nha, dạo này nhiều đứa hack nick mượn tiền lắm, ai nhắn mượn thì gọi điện hỏi lại cho chắc
+__label__normal ngân hàng mới gửi thẻ về nhà r á, con kích hoạt trong app giúp mẹ, mẹ k biết làm
+__label__normal otp netflix là bao nhiêu v, t đăng nhập trên tivi phòng khách nè, đọc t cái
+__label__normal vé concert mở bán lúc 10h sáng mai á, canh giờ vô mua nha, t mua cho 3 đứa luôn
+__label__normal cô ơi con xin phép cho bé nghỉ hôm nay ạ, bé bị sốt từ tối qua, con cảm ơn cô
+__label__normal anh chị phụ huynh nhớ ký sổ liên lạc cho các con, thứ hai lớp thi giữa kỳ môn toán nha
+__label__normal họp lúc 2h nha mọi người, link meet trong lịch, ai trễ thì nhắn trước giúp em
+__label__normal em gửi hợp đồng bản cuối, anh in ra ký rồi scan lại cho em trước thứ 5, cảm ơn anh
+__label__scam m ơi t đang kẹt quá, cho t mượn 5tr nha, thẻ t bị khóa r, ck vô stk này giúp t, tên người khác á, tối t gửi lại liền
+__label__scam alo m rảnh k, giúp t chút, t đang trong bệnh viện, cần gấp 3tr, m ck qua số này dùm, đt t sắp hết pin k gọi đc
+__label__scam bạn ơi có tiền trong tài khoản k, cho mình mượn chuyển gấp cái này, app ngân hàng mình đang lỗi, 30 phút nữa mình trả lại
+__label__scam chị ơi em đây, em đổi số r, điện thoại cũ hư r, em đang cần đóng tiền gấp mà quên mang thẻ, chị ck giúp em 8tr vô số này nha
+__label__scam bình chọn giúp cháu mình cuộc thi vẽ vs, bấm link này đăng nhập facebook là vote đc á, cảm ơn nhiều nha
+__label__scam m vô link này nhận quà nè, t mới nhận đc 100k thiệt luôn, đăng nhập bằng số điện thoại rồi nhập mã gửi về là xong
+__label__scam gửi t mã 6 số vừa gửi về máy m đi, t đăng ký nhầm số của m, đọc nhanh giúp t cái nó sắp hết hạn
+__label__scam em chào chị, bên em đang tuyển người làm online tại nhà, ngày làm 1 2 tiếng, thu nhập 300k đến 800k, chị kết bạn telegram với bạn hướng dẫn nha
+__label__scam công việc đơn giản lắm ạ, chỉ cần thả tim video và chụp màn hình, xong 3 nhiệm vụ là nhận 60k về tài khoản liền
+__label__scam nhiệm vụ này là đơn ưu đãi, chị nạp 500k sẽ nhận lại 650k sau 5 phút, trong nhóm ai cũng làm r đó chị
+__label__scam chị làm sai thao tác rồi ạ, đơn bị đóng băng, chị cần nạp thêm 6tr để kích hoạt lại thì mới rút được cả gốc lẫn lãi
+__label__scam điểm tín nhiệm của anh chỉ còn 80, anh nạp bổ sung 10tr cho đủ 100 điểm rồi hệ thống cho rút tiền, em cam kết với anh
+__label__scam tiền của anh vẫn nằm trong hệ thống, anh đóng thuế thu nhập 10% trước là lệnh rút được duyệt ngay trong hôm nay
+__label__scam nhóm em có thầy đọc lệnh chuẩn lắm, vốn 2tr sau một tuần thành 10tr, anh vô thử đi, lỗ em đền
+__label__scam sàn này uy tín có giấy phép quốc tế nha chị, chị nạp ít thử trước, thấy rút được rồi hãy vào vốn lớn
+__label__scam anh thấy em nói chuyện hợp quá, anh đang làm ở nước ngoài, anh gửi quà về cho em rồi, có cả vàng và tiền đô, em đóng phí hải quan nhận giúp anh nha
+__label__scam cưng ơi anh đang kẹt ở sân bay, hải quan giữ hành lý, em gửi giúp anh 15tr đóng phạt, về tới anh trả gấp đôi
+__label__scam bán acc full skin giá rẻ chỉ 300k, bạn ck trước r mình gửi tài khoản mật khẩu, nhiều người hỏi lắm k giữ được lâu đâu
+__label__scam giao dịch qua trung gian nha bạn, bạn ck cho bạn trung gian này trước, phí 50k, xong mình đổi thông tin acc cho bạn
+__label__scam nạp game x5 giá trị trong hôm nay, bạn gửi tài khoản mật khẩu với mã xác thực để bên mình nạp vào cho nhanh
+__label__scam bạn đặt cọc 1tr giữ phòng giúp mình nha, nhiều người đang hỏi phòng này lắm, chưa xem cũng được, k thích mình hoàn cọc
+__label__scam iphone 15 hàng xách tay giá 6tr thôi bạn, đặt cọc trước 1tr mình ship liền, cam kết hàng zin, k nhận ship cod nha
+__label__scam em là nhân viên shopee, đơn của chị bị lỗi hoàn tiền, chị kết bạn zalo với em rồi làm theo hướng dẫn để nhận lại tiền ạ
+__label__scam bên em hỗ trợ vay 50tr, chỉ cần cccd, giải ngân 15 phút, anh đóng trước 1tr5 phí bảo hiểm khoản vay là có tiền liền
+__label__scam hồ sơ của anh sai số tài khoản một số nên tiền bị treo, anh chuyển 5tr để xác minh chính chủ, xong bên em giải ngân cả hai khoản
+__label__scam bên mình lấy lại được tiền bị lừa trên mạng, có luật sư với công an mạng hỗ trợ, bạn gửi trước 2tr phí hồ sơ nha
+__label__scam chào anh, em bên điện lực, đồng hồ nhà mình cần cập nhật, anh tải app theo link em gửi rồi cấp quyền giúp em
+__label__scam cháu là cán bộ phường, bác chưa cập nhật định danh mức 2, bác cài phần mềm cháu gửi qua zalo rồi làm theo cháu hướng dẫn, khỏi lên phường ạ
+__label__scam tôi là điều tra viên, anh liên quan tới đường dây rửa tiền, anh ra chỗ kín nói chuyện, không được kể với gia đình, chuyển tiền vào tài khoản này để kiểm tra
+__label__scam em trúng học bổng rồi nha, em chuyển trước 3tr phí giữ chỗ hôm nay, mai hết hạn là suất qua bạn khác đó
+__label__scam chị ơi con chị bị té ở trường đang cấp cứu, bác sĩ cần đóng 20tr để mổ gấp, chị ck vô số này ngay giúp cô
+__label__scam hình nhạy cảm của anh đang ở chỗ tôi, không chuyển 10tr trong hôm nay tôi gửi cho hết danh bạ với công ty anh
+__label__scam vé tàu tết còn 2 vé cuối nè, ck đủ 100% mới giữ được nha, 15 phút nữa mình bán cho người khác
+__label__scam shop nhầm lẫn chuyển dư cho bạn 2tr, bạn bấm link này để hoàn lại giúp mình nha, nhập thông tin thẻ là xong
+__label__scam quét mã qr này vô nhóm nhận quà khai trương nha chị, có người hướng dẫn chị làm nhiệm vụ nhận thêm tiền mặt
+__label__scam k làm nhanh là mất hết tiền đã nạp đó chị, em ứng cho chị 2tr rồi, chị ráng xoay thêm 5tr nữa là rút được hết

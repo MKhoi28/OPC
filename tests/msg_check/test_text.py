@@ -1,13 +1,16 @@
 import json
+import re
 
 import pytest
 
 from msg_check.ocr import join_lines
 from msg_check.text import (
-    OFFICIAL,
+    OWN,
     is_english,
+    load_comments,
     load_conversations,
     load_messages,
+    load_sms,
     plain,
     score,
     train,
@@ -27,7 +30,7 @@ def clf():
 def test_scores_and_reasons(clf):
     risk, reasons = score("chào anh, tài khoản bị khóa, xác thực ngay nhé", clf)
     calm, _ = score("mai mẹ ăn cơm ở nhà", clf)
-    assert risk > 50 > calm
+    assert risk >= 75 > calm  # the alert line
     assert 1 <= len(reasons) <= 3
     assert reasons == sorted(reasons, key=lambda r: -r["score"])
     assert any("khóa" in r["phrase"] for r in reasons)
@@ -60,18 +63,41 @@ def test_load_messages_drops_repeats(tmp_path):
     assert load_messages(file) == [("Nộp phí", True), ("chào", False)]
 
 
-def test_official_messages_cover_both_labels():
-    labels = [scam for _, scam in load_messages(OFFICIAL)]
-    assert labels.count(True) == labels.count(False) == 36
+def test_our_messages_cover_both_labels():
+    for path in OWN:
+        labels = [scam for _, scam in load_messages(path)]
+        assert labels.count(True) >= 30 and labels.count(False) >= 30
+
+
+def test_load_sms_puts_numbers_back(tmp_path):
+    file = tmp_path / "sms.csv"
+    lines = ["message,label", '"TK [BANK_ACC], +[MONEY] luc [TIME]",0', "Nop [X] ngay,1"]
+    file.write_text("\n".join(lines), "utf-8-sig")
+    rows = load_sms(file)
+    assert [scam for _, scam in rows] == [False, True]
+    assert re.fullmatch(r"TK \d{6}, \+\d{3}\.000d luc 1\d:3\d", rows[0][0])
+    assert rows == load_sms(file)
+
+
+def test_load_comments_makes_chats(tmp_path):
+    file = tmp_path / "comments.csv"
+    file.write_text("free_text,label_id\n" + "".join(f"c{i},0\n" for i in range(50)), "utf-8")
+    rows = load_comments(file)
+    assert sum(len(text.split()) for text, _ in rows) == 50
+    assert all(1 <= len(text.split()) <= 10 and not scam for text, scam in rows)
 
 
 def test_load_conversations(tmp_path):
     for i, label in enumerate(["scam", "normal"]):
-        call = {"label": label, "phrases": [{"text": f"câu {k}"} for k in range(20)]}
+        phrases = [{"speaker": ("caller", "callee")[k % 2], "text": f"câu {k}"} for k in range(20)]
+        call = {"label": label, "phrases": phrases}
         (tmp_path / f"syn-{i}.json").write_text(json.dumps(call), "utf-8")
     rows = load_conversations(tmp_path)
-    assert [scam for _, scam in rows] == [True, False]
-    assert all(4 <= text.count("câu") <= 14 for text, _ in rows)
+    assert [scam for _, scam in rows] == [True] * 4 + [False] * 4
+    assert 4 <= rows[0][0].count("câu") <= 14
+    for text, scam in rows[1:4] + rows[5:]:  # live chat: only the other side's lines
+        lines = [int(n) for n in text.replace("câu ", "").split()]
+        assert (3 if scam else 1) <= len(lines) <= 10 and all(n % 2 == 0 for n in lines)
     assert rows == load_conversations(tmp_path)  # the same model at every start
     assert load_conversations(tmp_path / "missing") == []
 

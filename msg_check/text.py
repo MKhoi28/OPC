@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import random
 import re
@@ -13,12 +14,18 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline, make_pipeline
 
-# vietkemmai's messages: git-ignored, non-commercial (SPEC.md "Commercial readiness")
-DATASET = Path(__file__).parents[1] / "data" / "scamtext_dataset.txt"
-# what vietkemmai lacks: bank, telco and delivery messages, real-style and fake; written by us
-OFFICIAL = Path(__file__).parent / "official.txt"
+# real messages, git-ignored, from Hugging Face: sms_train.csv and sms_test.csv (2,991 SMS labelled
+# by people, CC BY 4.0, trannguyenthaituan/vietnamese_sms_dataset) and comments.csv (ViHSD's
+# train.csv, MIT, htdung167/ViHSD): how people really write ("t", "k", "đc"), never scams.
+# Not vietkemmai's: it labels harmless lines of scam calls as scam, so every real chat alerted.
+DATASET = Path(__file__).parents[1] / "data" / "messages"
+# written by us: bank, telco and delivery messages, and chats; real-style and fake
+OWN = [Path(__file__).with_name(name) for name in ("official.txt", "chats.txt")]
 # and long two-sided conversations: our synthetic calls (git-ignored)
 SCRIPTS = DATASET.parent / "scripts"
+COMMENT_CHATS = 1500
+# puts the alert line of 75 where about 1 in 25 real normal SMS alerts (measured 2026-12-31)
+SCAM_WEIGHT = 8
 SCAM = "__label__scam"
 PHRASE_WORDS = 4
 MAX_REASONS = 3
@@ -51,15 +58,49 @@ def load_messages(path: Path) -> list[tuple[str, bool]]:
     return list(rows.values())
 
 
+def load_sms(path: Path) -> list[tuple[str, bool]]:
+    """(message, is scam). The dataset hides numbers as [MONEY], [PHONE]: put made-up ones back."""
+    rng = random.Random(0)
+
+    def number(m: re.Match) -> str:
+        shape = {"PHONE": "09########", "MONEY": "###.000d", "TIME": "1#:3#", "DATE": "1#/1#"}
+        return re.sub("#", lambda _: str(rng.randrange(10)), shape.get(m[1], "######"))
+
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    return [(re.sub(r"\[([A-Z_]+)\]", number, r["message"]), r["label"] == "1") for r in rows]
+
+
+def load_comments(path: Path) -> list[tuple[str, bool]]:
+    """Social media comments, 1-10 joined as if they were one chat; none is a scam."""
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        lines = [r["free_text"] for r in csv.DictReader(f) if r["free_text"].strip()]
+    rng, rows, i = random.Random(0), [], 0
+    rng.shuffle(lines)
+    while i < len(lines) and len(rows) < COMMENT_CHATS:
+        n = rng.randint(1, 10)
+        rows.append((" ".join(lines[i : i + n]), False))
+        i += n
+    return rows
+
+
 def load_conversations(folder: Path) -> list[tuple[str, bool]]:
-    """One screenshot-sized part (4-14 lines) of each synthetic call. [] without the folder."""
+    """Parts of each synthetic call: a screenshot (4-14 lines, both sides) and three pieces of a
+    live chat (up to 10 lines, only the other side's). [] without the folder."""
     rng, rows = random.Random(0), []
+
+    def part(lines: list[str], least: int, most: int) -> str:
+        n = min(len(lines), rng.randint(least, most))
+        start = rng.randrange(len(lines) - n + 1)
+        return " ".join(lines[start : start + n])
+
     for path in sorted(folder.glob("syn-*.json")):
         call = json.loads(path.read_text(encoding="utf-8"))
-        lines = [p["text"] for p in call["phrases"]]
-        n = min(len(lines), rng.randint(4, 14))
-        start = rng.randrange(len(lines) - n + 1)
-        rows.append((" ".join(lines[start : start + n]), call["label"] == "scam"))
+        scam = call["label"] == "scam"
+        rows.append((part([p["text"] for p in call["phrases"]], 4, 14), scam))
+        received = [p["text"] for p in call["phrases"] if p["speaker"] == "caller"]
+        # one or two lines of a scam call can be harmless ("Alo, chào anh"): don't call them scam
+        rows += [(part(received, 3 if scam else 1, 10), scam) for _ in range(3) if received]
     return rows
 
 
@@ -67,7 +108,8 @@ def train(rows: list[tuple[str, bool]], min_df: int = 2) -> Pipeline:
     tfidf = TfidfVectorizer(
         preprocessor=plain, analyzer="char_wb", ngram_range=(2, 5), min_df=min_df, sublinear_tf=True
     )
-    model = make_pipeline(tfidf, LogisticRegression(C=10, max_iter=1000))
+    weight = {False: 1, True: SCAM_WEIGHT}
+    model = make_pipeline(tfidf, LogisticRegression(C=3, class_weight=weight, max_iter=2000))
     return model.fit([t for t, _ in rows], [scam for _, scam in rows])
 
 
@@ -76,7 +118,9 @@ def model() -> Pipeline | None:
     """Trained on first use (seconds), so there is no model file to ship; None without data."""
     if not DATASET.exists():
         return None
-    return train(load_messages(DATASET) + load_messages(OFFICIAL) + load_conversations(SCRIPTS))
+    rows = [row for path in OWN for row in load_messages(path)] + load_conversations(SCRIPTS)
+    rows += load_sms(DATASET / "sms_train.csv") + load_comments(DATASET / "comments.csv")
+    return train(rows)
 
 
 def score(text: str, clf: Pipeline) -> tuple[int, list[dict]]:

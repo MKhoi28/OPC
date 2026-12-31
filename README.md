@@ -27,7 +27,7 @@ python -m live_app.replay path\to\your-call.m4a --token dev
 
 [live_app/replay.py](live_app/replay.py) is also the smallest working client for the protocol. The stub ignores what the audio says and replays a scripted scam call whose risk climbs 20 points per 2 s window, so the alert fires about 8 s into a call. The API is in [SPEC-live-app.md](SPEC-live-app.md).
 
-The image check is real even with the stub. It scores message text only if `data/scamtext_dataset.txt` is there (the address is `STYLE_URL` in `data_gen/scripts.py`); the first start downloads the OCR models (about 100 MB).
+The image check is real even with the stub. It scores message text only if `data/messages/` holds `sms_train.csv`, `sms_test.csv` and `comments.csv` (where they come from is written in `msg_check/text.py`); the first start downloads the OCR models (about 100 MB).
 
 Then start the apps: [pre-frontend/README.md](pre-frontend/README.md).
 

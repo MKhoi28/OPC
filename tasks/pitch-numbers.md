@@ -36,6 +36,6 @@ Why the real-voice number is low, if asked: the model has heard real voices only
 ## Don't claim
 - **An accuracy percentage on real calls.** We have no independent real-voice test.
 - **Deepfake or voice-clone detection.** Not built.
-- **How accurate the message and QR check is.** It is built and can be shown. On our team's own screenshots it alerted on 14 of 21 scam conversations; false alarms on real screenshots and QR photos are not measured.
+- **How accurate the message and QR check is.** It is built and can be shown. On 597 real SMS it was not trained on, it alerts on 83% of scams and 4% of normal messages (2026-12-31; about 54% of scams when the wording is entirely new). On our team's own screenshots it alerts on 8 of 21 scam conversations. The earlier 14 of 21 came from a model that also flagged most normal chats: don't use it.
 - **Blocking numbers.** Not built. Reporting a call to the operator does work.
 - **Speaker identity or "the voice matches a profile".** Not built.
