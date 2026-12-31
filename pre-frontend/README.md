@@ -45,9 +45,9 @@ pnpm tauri icon src-tauri/icons/icon.json         # puts our icon in the Android
 pnpm tauri android build --debug --apk --target aarch64    # a debug build may use http:// servers; a release build needs https://
 adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
 ```
-`tauri icon` also fills `src-tauri/icons/` with sizes we don't use: don't commit them. `build.rs` makes our changes to the generated Android project: vibration, the camera, and the dark launch screen and status bar.
+`tauri icon` also fills `src-tauri/icons/` with sizes we don't use: don't commit them. `build.rs` makes our changes to the generated Android project: vibration, the camera, ML Kit, the dark launch screen, and our Kotlin files from `src-tauri/android/`. That folder needs `generated/` (the message model and link rules, not in git): run `python -m msg_check.phone` in the repo root, or get it from whoever trained the model.
 
-On a phone, "Chọn ảnh tin nhắn hoặc mã QR" opens the gallery and "Chụp ảnh" the camera. The app shrinks photos over 5 MiB or 25 megapixels before sending them.
+On a phone, "Chọn ảnh tin nhắn hoặc mã QR" opens the gallery and "Chụp ảnh" the camera. The Android app checks images on the phone (`ImageCheck.kt`), without a server. Everywhere else they go to `POST /check/image`, and photos over 5 MiB or 25 megapixels are shrunk first.
 
 ## Brand
 Colours are the TraceOn palette, named in `src/shared/style.css`. `public/logo.svg` is the logo for dark backgrounds; `public/icon.svg` is the same logo on Navy Night, the source of the app icons. Android shows only the middle of its icon, so it has its own drawing with more room, `src-tauri/icons/android-foreground.svg`. The web app's icons are `public/pwa-*.png`, made with `pnpm tauri icon --png` from `icon.svg` and, for Android, `src-tauri/icons/pwa-maskable.svg`.
@@ -55,4 +55,4 @@ Colours are the TraceOn palette, named in `src/shared/style.css`. `public/logo.s
 ## Code
 - `src/shared/`: `types.ts` (the server's messages), `api.ts` (settings, HTTP), `stream.ts` (call audio over WebSocket), `format.ts` (words, queue order, highlighting), and the parts both pages use.
 - `src/console/`, `src/phone/`: one folder per page.
-- `src-tauri/`: opens the windows. It has no commands and grants the pages no system access.
+- `src-tauri/`: opens the windows. It has no commands and grants the pages no system access; on Android, `MainActivity.kt` gives them two things: the alarm sound and the image check.

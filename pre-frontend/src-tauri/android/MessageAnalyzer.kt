@@ -21,6 +21,9 @@ data class Result(
   val links: List<LinkCheck>,
 )
 
+const val ALERT_AT = 75
+val ALERTING = setOf("blocklisted", "app_download") // link flags that alert on their own
+
 interface MessageAnalyzer {
   /** One chat's latest messages, oldest first. Never uses the network, never logs. */
   fun analyze(messages: List<Msg>): Result
@@ -38,15 +41,26 @@ class LocalAnalyzer(model: InputStream, rules: InputStream) : MessageAnalyzer {
   }
   private val links = LinkRules(tables)
   private val english = tables.getValue("english").map { it[0] }.toSet()
+  private val banks = tables.getValue("bank").associate { (bin, name) -> bin to name }
 
   override fun analyze(messages: List<Msg>): Result {
     val joined = messages.joinToString("\n") { it.text }
-    val scored = words(joined).size >= MIN_WORDS && !isEnglish(joined)
-    val (risk, reasons) = if (scored) text.score(joined) else Pair(0, emptyList())
-    val found = links.find(joined).map(links::check)
+    val scored = if (words(joined).size >= MIN_WORDS) scoreText(joined) else null
+    val (risk, reasons) = scored ?: Pair(0, emptyList())
+    val found = checkLinks(joined)
     val alert = risk >= ALERT_AT || found.any { l -> l.flags.any { it in ALERTING } }
     return Result(risk, alert, reasons, found)
   }
+
+  /** For ImageCheck: (risk, reasons) of a text of any length; null if it is English. */
+  fun scoreText(text: String): Pair<Int, List<Reason>>? = if (isEnglish(text)) null else this.text.score(text)
+
+  fun checkLinks(text: String): List<LinkCheck> = links.find(text).map(links::check)
+
+  /** Null if [text] isn't just one web address. */
+  fun checkLink(text: String): LinkCheck? = if (links.isLink(text)) links.check(text) else null
+
+  fun bank(bin: String): String = banks[bin] ?: "?"
 
   /** The model only learned Vietnamese, so its score for English text means nothing. */
   private fun isEnglish(text: String): Boolean {
@@ -55,15 +69,13 @@ class LocalAnalyzer(model: InputStream, rules: InputStream) : MessageAnalyzer {
   }
 
   companion object {
-    private const val ALERT_AT = 75
     private const val MIN_WORDS = 8 // the same as in phone.py
-    private val ALERTING = setOf("blocklisted", "app_download")
     private val WORD = Regex("[\\p{L}\\p{N}_]+")
 
-    @Volatile private var shared: MessageAnalyzer? = null
+    @Volatile private var shared: LocalAnalyzer? = null
 
     /** The app's one analyzer. The first call loads the model, so don't make it on the UI thread. */
-    fun get(context: Context): MessageAnalyzer = shared ?: synchronized(this) {
+    fun get(context: Context): LocalAnalyzer = shared ?: synchronized(this) {
       shared ?: LocalAnalyzer(context.assets.open("model.bin"), context.assets.open("links.tsv")).also { shared = it }
     }
   }
@@ -168,6 +180,8 @@ private class LinkRules(tables: Map<String, List<List<String>>>) {
   private val shorteners = tables.getValue("shortener").map { it[0] }
   private val brands = tables.getValue("brand").associate { it[0] to it.drop(1) }
   private val blocked = tables.getValue("blocked").mapTo(HashSet()) { it[0] }
+
+  fun isLink(text: String) = inText.matches(text.trim())
 
   fun find(text: String): List<String> =
     inText.findAll(SPACED.replace(text, "$1://")).map { it.value.trimEnd(*".,;:!?)]}…".toCharArray()) }.distinct().toList()

@@ -72,18 +72,48 @@ export const decideCall = (id: string, value: Decision) =>
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_PIXELS = 25_000_000;
 
+/** Set by the Android app (src-tauri/android/ImageCheck.kt): there an image never leaves the phone. */
+interface PhoneImageCheck {
+  check(id: number, image: string): void; // answers with traceonImageChecked(id, result), null if unreadable
+}
+const page = window as unknown as {
+  TraceOnImageCheck?: PhoneImageCheck;
+  traceonImageChecked: (id: number, result: ImageResult | null) => void;
+};
+export const imagesStayOnPhone = !!page.TraceOnImageCheck;
+const waiting = new Map<number, (r: ImageResult | null) => void>();
+page.traceonImageChecked = (id, result) => {
+  waiting.get(id)?.(result);
+  waiting.delete(id);
+};
+let asked = 0;
+
+async function checkOnPhone(phone: PhoneImageCheck, file: Blob): Promise<ImageResult> {
+  const image = new Uint8Array(await (await fit(file, true)).arrayBuffer());
+  let bytes = "";
+  for (const b of image) bytes += String.fromCharCode(b);
+  const result = await new Promise<ImageResult | null>((done) => {
+    waiting.set(++asked, done);
+    phone.check(asked, btoa(bytes));
+  });
+  if (!result) throw new Error(PROBLEMS[415]);
+  return result;
+}
+
 export async function checkImage(file: Blob): Promise<ImageResult> {
+  if (page.TraceOnImageCheck) return checkOnPhone(page.TraceOnImageCheck, file);
   const body = await fit(file);
   return request("/check/image", {}, { ...POST, headers: { "Content-Type": body.type }, body });
 }
 
-/** The server takes PNG or JPEG up to 5 MiB and 25 megapixels: redraw anything else, such as a big phone photo. */
-async function fit(file: Blob): Promise<Blob> {
+/** The server takes PNG or JPEG up to 5 MiB and 25 megapixels: redraw anything else, such as a big
+ * phone photo. [always]: redraw every image, which also turns it upright. */
+async function fit(file: Blob, always = false): Promise<Blob> {
   const image = await createImageBitmap(file).catch(() => {
     throw new Error(PROBLEMS[415]);
   });
   const small = file.size <= MAX_BYTES && image.width * image.height <= MAX_PIXELS;
-  if (small && /^image\/(png|jpeg)$/.test(file.type)) return file;
+  if (!always && small && /^image\/(png|jpeg)$/.test(file.type)) return file;
   const scale = Math.min(1, 2400 / Math.max(image.width, image.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(image.width * scale);

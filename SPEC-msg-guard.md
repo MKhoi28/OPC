@@ -84,29 +84,31 @@ Dùng lại bộ phân loại trong `msg_check/text.py`: TF-IDF character n-gram
 - Phần lớn tin bị sót là quảng cáo cờ bạc và đòi nợ. Điểm yếu thật: "bạn bè" mượn tiền hay rủ chơi game trên Messenger và Discord.
 - License: SMS và ViHSD cho dùng thương mại (phải ghi nguồn). Kịch bản cuộc gọi tổng hợp vẫn có câu mẫu từ vietkemmai, cần thay trước khi bán.
 
-## Ảnh: phần cần nghiên cứu
+## Ảnh: kiểm tra ngay trên máy
 
-Bản đang chạy gửi ảnh lên server. Phần dưới là nghiên cứu để chuyển xuống máy: đọc QR và chữ, rồi dùng lại luật link và model tin nhắn. Giữ bản server cho đến khi bản trên máy đo được không kém hơn.
+App Android đọc QR và chữ bằng ML Kit rồi dùng lại luật link và model tin nhắn (`ImageCheck.kt`, `VietQr.kt`). Ảnh không rời khỏi máy. Console, iPhone và trình duyệt vẫn dùng bản server.
 
-| Việc | Hướng thử đầu tiên |
+| Việc | Cách làm |
 | --- | --- |
-| Đọc QR | ML Kit Barcode Scanning bản on-device |
-| Đọc chữ tiếng Việt | ML Kit Text Recognition, cần đo độ chính xác dấu |
-| VietQR | Viết parser và kiểm tra CRC bằng Kotlin |
-| Danh sách web lừa đảo | Đóng gói danh sách ChongLuaDao trong app |
+| Đọc QR | ML Kit Barcode Scanning, bản kèm model trong app |
+| Đọc chữ tiếng Việt | ML Kit Text Recognition, bản kèm model trong app |
+| VietQR | Parser và kiểm tra CRC bằng Kotlin, test đối chiếu với Python |
+| Danh sách web lừa đảo | Danh sách ChongLuaDao nằm trong app (`links.tsv`) |
 
 Kết quả trả về giữ tên trường như `SPEC-msg-check.md` để UI hiện có dùng lại được.
 
-**Kết quả nghiên cứu (31/12, máy giả lập Android 16): làm được.** ML Kit không kém bản server, nên có thể chuyển ảnh xuống máy.
+**Kết quả (31/12, máy giả lập Android 16):** ML Kit không kém bản server.
 
 | | ML Kit trên máy | EasyOCR/OpenCV trên server |
 | --- | --- | --- |
 | Chữ sai (12 ảnh dựng sẵn) | 0,7% | 0,6% |
 | Ảnh lừa đảo của nhóm được cảnh báo | 8/21 | 8/21 (cùng những ảnh đó) |
 | Mã QR làm mờ, nghiêng, tối | 20/20 | 20/20 |
-| Thời gian một ảnh | khoảng 3,5 s (giả lập, máy thật nhanh hơn) | 7 đến 10 s (CPU laptop) |
+| Thời gian một ảnh | 0,3 đến 3 s (giả lập) | 7 đến 10 s (CPU laptop) |
 
-Lưu ý: ML Kit gửi số liệu sử dụng về Google (không gửi ảnh), phải ghi trong phần quyền riêng tư. Còn lại: parser VietQR bằng Kotlin và nối vào UI.
+Chạy app thật ở chế độ máy bay với 41 ảnh: 39 ảnh cả hai bên đều đọc được thì cảnh báo giống hệt server, nội dung mã QR cũng giống. Hai ảnh còn lại là file hỏng và ảnh 1x1 điểm: app báo không mở được. Chưa thử trên điện thoại thật.
+
+ML Kit gửi số liệu sử dụng về Google (không gửi ảnh hay chữ trong ảnh). Điều khoản của Google buộc app phải nói với người dùng: đã ghi trong Cài đặt, mục Quyền riêng tư.
 
 ## iOS
 
@@ -133,7 +135,7 @@ Không làm trong đợt này vì thời gian gấp. Chỉ làm Android.
 
 ## Bàn giao cho Khang
 
-1. Lấy thư mục `generated/` (`model.bin`, `links.tsv`, `cases.tsv`) từ backend, chép vào `pre-frontend/src-tauri/android/generated/`. Nó không nằm trong git vì chứa trọng số model. Thiếu nó thì build Android dừng và báo thiếu file.
+1. Lấy thư mục `generated/` (`model.bin`, `links.tsv`, `cases.tsv`, `codes.tsv`) từ backend, chép vào `pre-frontend/src-tauri/android/generated/`. Nó không nằm trong git vì chứa trọng số model. Thiếu nó thì build Android dừng và báo thiếu file.
 2. Gọi model từ listener, **không gọi trên UI thread**: lần đầu phải nạp model, trên giả lập mất khoảng 2 giây.
 
 ```kotlin

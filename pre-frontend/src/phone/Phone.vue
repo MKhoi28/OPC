@@ -3,7 +3,7 @@
 // image check.
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { ImageUp, Phone, Settings } from "lucide-vue-next";
-import { listCalls, settings } from "../shared/api";
+import { imagesStayOnPhone, listCalls, settings } from "../shared/api";
 import ConnectionForm from "../shared/ConnectionForm.vue";
 import ImageCheck from "../shared/ImageCheck.vue";
 import type { CallRow } from "../shared/types";
@@ -97,6 +97,7 @@ const TABS = [
         <div class="space-y-2 text-soft">
           <h2 class="font-bold text-white">Quyền riêng tư</h2>
           <p>TraceOn chỉ phân tích khi bạn đồng ý, và không lưu bản ghi âm hay ảnh bạn gửi kiểm tra.</p>
+          <p v-if="imagesStayOnPhone">Ảnh được kiểm tra ngay trên máy. Bộ đọc chữ ML Kit của Google có gửi cho Google số liệu về cách nó hoạt động, nhưng không gửi ảnh hay nội dung trong ảnh.</p>
           <p>TraceOn không bao giờ tự chặn hay ngắt cuộc gọi của bạn.</p>
         </div>
       </main>

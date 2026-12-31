@@ -1,8 +1,8 @@
 """The phone checks messages by itself (SPEC-msg-guard): python -m msg_check.phone
 
-Writes what MessageAnalyzer.kt loads, model.bin and links.tsv, and cases.tsv: messages with this
-module's answers, which the Kotlin test must reproduce. The files hold trained weights and dataset
-text, so they stay out of git.
+Writes what MessageAnalyzer.kt loads, model.bin and links.tsv, and what its tests must reproduce:
+cases.tsv, messages with this module's answers, and codes.tsv, the same for QR codes. The files
+hold trained weights and dataset text, so they stay out of git.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from msg_check import links, text
+from msg_check import links, qr, text
 from msg_check.check import ALERT_AT
 
 OUT = Path(__file__).parents[1] / "pre-frontend" / "src-tauri" / "android" / "generated"
@@ -70,6 +70,7 @@ def links_file() -> str:
         *(("english", w) for w in sorted(text.ENGLISH)),
         *(("shortener", h) for h in sorted(links.SHORTENERS)),
         *(("brand", key, *official) for key, (_, official) in links.BRANDS.items()),
+        *(("bank", number, name) for number, name in qr.BANKS.items()),
         *(("blocked", h) for h in sorted(links.blocklist())),
     ]
     return "".join("\t".join(r) + "\n" for r in rows)
@@ -114,6 +115,30 @@ def cases(clf) -> str:
     return "\n".join(rows) + "\n"
 
 
+def codes() -> str:
+    """QR contents, then parse_vietqr's answer: tab between fields, "" for None."""
+
+    def tlv(tag: str, value: str) -> str:
+        return f"{tag}{len(value):02d}{value}"
+
+    def payment(amount: str = "500000", note: str = "tien nha", name: str = "") -> str:
+        to = tlv("00", qr.NAPAS) + tlv("01", tlv("00", "970436") + tlv("01", "0123456789"))
+        data = tlv("00", "01") + tlv("38", to) + tlv("53", "704") + tlv("54", amount)
+        data += tlv("59", name) + tlv("62", tlv("08", note)) + "6304"
+        return data + qr.checksum(data)
+
+    contents = [payment(), payment("", ""), payment("9000.50", name="NGUYEN VAN A"), payment("1e9")]
+    contents += [payment(note="đặt cọc phòng"), payment().replace("500000", "900000")]
+    contents += [payment()[:-4] + payment()[-4:].lower(), payment()[:-1], payment() + "00"]
+    contents += ["hello", "https://a.example", "0002", "000201", "00020138", "00-1ab"]
+    rows = []
+    for data in contents:
+        q = qr.parse_vietqr(data)
+        fields = ("bin", "account", "name", "amount", "currency", "note", "checksum_ok")
+        rows.append([data, *("" if q[f] is None else str(q[f]) for f in fields)] if q else [data])
+    return "".join("\t".join(r) + "\n" for r in rows)
+
+
 def held_out(clf) -> str:
     """The real SMS that no training uses."""
     rows = text.load_sms(text.DATASET / "sms_test.csv")
@@ -130,6 +155,7 @@ def main() -> None:
     (OUT / "model.bin").write_bytes(model_file(clf))
     (OUT / "links.tsv").write_text(links_file(), encoding="utf-8", newline="\n")
     (OUT / "cases.tsv").write_text(cases(clf), encoding="utf-8", newline="\n")
+    (OUT / "codes.tsv").write_text(codes(), encoding="utf-8", newline="\n")
     for f in sorted(OUT.iterdir()):
         print(f"{f} ({f.stat().st_size / 1e3:.0f} KB)")
     print(held_out(clf))

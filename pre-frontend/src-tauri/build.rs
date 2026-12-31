@@ -2,7 +2,7 @@ use std::{env, fs, path::Path};
 
 /// The Android project is generated and not in git, so every build makes these changes to it:
 /// (file under gen/android/app/src/main, the text to find, what to put in its place).
-const ANDROID: [(&str, &str, &str); 6] = [
+const ANDROID: [(&str, &str, &str); 5] = [
     // Android drops the scam warning's vibration without this
     (
         "AndroidManifest.xml",
@@ -15,17 +15,11 @@ const ANDROID: [(&str, &str, &str); 6] = [
         "    <application",
         "    <queries><intent><action android:name=\"android.media.action.IMAGE_CAPTURE\" /></intent></queries>\n    <application",
     ),
-    // light status bar icons on our dark pages, also when the phone is in light mode
+    // reads images on the phone (ImageCheck.kt); both bring their models along, nothing is downloaded
     (
-        "java/vn/edu/hcmut/traceon/MainActivity.kt",
-        "    enableEdgeToEdge()",
-        "    val dark = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)\n    enableEdgeToEdge(dark, dark)",
-    ),
-    // lets the page play the warning on the phone's own speaker
-    (
-        "java/vn/edu/hcmut/traceon/MainActivity.kt",
-        "class MainActivity : TauriActivity() {",
-        "class MainActivity : TauriActivity() {\n  override fun onWebViewCreate(webView: android.webkit.WebView) {\n    webView.addJavascriptInterface(Alarm(applicationContext), \"TraceOnAlarm\")\n  }\n",
+        "../../build.gradle.kts",
+        "dependencies {",
+        "dependencies {\n    implementation(\"com.google.mlkit:text-recognition:16.0.1\")\n    implementation(\"com.google.mlkit:barcode-scanning:17.3.0\")",
     ),
     // the launch screen
     ("res/values/themes.xml", "        <!-- Customize", LAUNCH),
@@ -44,8 +38,12 @@ fn main() {
 fn complete_android_project() {
     let copies = [
         ("android/Alarm.kt", "main/java/vn/edu/hcmut/traceon/Alarm.kt"),
+        ("android/ImageCheck.kt", "main/java/vn/edu/hcmut/traceon/ImageCheck.kt"),
+        ("android/MainActivity.kt", "main/java/vn/edu/hcmut/traceon/MainActivity.kt"),
+        ("android/VietQr.kt", "main/java/vn/edu/hcmut/traceon/VietQr.kt"),
         ("android/MessageAnalyzer.kt", "main/java/vn/edu/hcmut/traceon/MessageAnalyzer.kt"),
         ("android/test/MessageAnalyzerTest.kt", "test/java/vn/edu/hcmut/traceon/MessageAnalyzerTest.kt"),
+        ("android/test/ImageCheckTest.kt", "test/java/vn/edu/hcmut/traceon/ImageCheckTest.kt"),
         ("android/generated/model.bin", "main/assets/model.bin"),
         ("android/generated/links.tsv", "main/assets/links.tsv"),
     ];
@@ -57,6 +55,8 @@ fn complete_android_project() {
         fs::create_dir_all(Path::new(&to).parent().unwrap()).unwrap();
         fs::copy(from, &to).expect("run `pnpm tauri android init` first");
     }
+    let tables = fs::read_to_string("android/generated/links.tsv").unwrap();
+    assert!(tables.contains("\nbank\t"), "android/generated is too old for this code: get it again, or run `python -m msg_check.phone`");
     for (file, find, put) in ANDROID {
         let path = format!("gen/android/app/src/main/{file}");
         println!("cargo:rerun-if-changed={path}");

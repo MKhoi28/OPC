@@ -3,7 +3,7 @@ import struct
 import pytest
 
 from msg_check import phone
-from msg_check.phone import analyze, fnv, links_file, model_file
+from msg_check.phone import analyze, codes, fnv, links_file, model_file
 from msg_check.text import train
 
 SCAM = ["tài khoản bị khóa, đọc mã OTP cho em để mở khóa ngay hôm nay", 
@@ -46,8 +46,18 @@ def test_model_file(clf):
 
 def test_links_file_has_every_table():
     rows = [line.split("\t") for line in links_file().splitlines()]
-    tables = {"in_text", "app_file", "english", "shortener", "brand", "blocked"}
+    tables = {"in_text", "app_file", "english", "shortener", "brand", "bank", "blocked"}
     assert {r[0] for r in rows} == tables
     assert ["brand", "vietcombank", "vietcombank.com.vn"] in rows
+    assert ["bank", "970436", "Vietcombank"] in rows
     assert all(r"\w" not in r[1] for r in rows[:2])
     assert phone.MIN_WORDS == 8  # also written in MessageAnalyzer.kt
+
+
+def test_codes_cover_good_edited_and_other_ones():
+    rows = [line.split("\t") for line in codes().splitlines()]
+    assert {r[-1] for r in rows if len(r) > 1} == {"True", "False"}
+    assert sum(len(r) == 1 for r in rows) >= 6
+    assert ["970436", "0123456789", "NGUYEN VAN A", "9000", "VND", "tien nha", "True"] in [
+        r[1:] for r in rows
+    ]

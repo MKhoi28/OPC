@@ -113,6 +113,7 @@ A message screenshot (T25):
 - **Text risk, measured 2026-12-25** at 75, on held-out text, before → after adding the official messages and synthetic calls: normal conversations alerting 27/92 → 4/92, scam conversations 71/97 → 80/97; normal official messages alerting 18/36 → 7/36, fake ones 30/36 → 27/36; vietkemmai's messages unchanged (85% and 2%). The conversations and official messages are AI-written, so real screenshots may do worse.
 - **Text risk, measured 2026-12-31: the numbers above were misleading.** On real text the model trained on vietkemmai's messages alerted on 57% of normal SMS, 86 of 115 normal chats and all 3 of our own chat screenshots, because that dataset labels harmless lines of scam calls as scam. It was replaced (see `SPEC-msg-guard.md`): 83% of scam and 4% of normal held-out real SMS alert, 1 of 115 chats, 0 of 3 screenshots. Team scam screenshots: 14 → 8 of 21; the misses are mostly friends borrowing money or talking about games.
 - **Team screenshots, 2026-12-25** (21 scam conversations, one screenshot each): 16 alerted before that change, 14 after. The misses are friends borrowing money or sending a short link. No normal screenshots or QR photos measured yet. Median 7.4 s per image on the laptop.
+- **On Android** the app checks images on the phone instead, with the same rules and the same response shape: see [SPEC-msg-guard.md](SPEC-msg-guard.md).
 - **Privacy:** the image is processed in memory and dropped. Neither the image nor its text is saved or logged.
 
 ## Tech Stack

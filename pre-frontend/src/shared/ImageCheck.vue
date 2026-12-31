@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// A message screenshot or QR photo, checked by POST /check/image. Used by both apps.
+// A message screenshot or QR photo, checked on the phone (Android app) or by POST /check/image. Used by both apps.
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { Camera, ImageUp } from "lucide-vue-next";
-import { checkImage } from "./api";
+import { checkImage, imagesStayOnPhone } from "./api";
 import { flagText, imageVerdict, level } from "./format";
 import LinkFinding from "./LinkFinding.vue";
 import type { ImageResult, QrCode } from "./types";
@@ -73,7 +73,7 @@ const money = (n: number, currency: string) => `${n.toLocaleString("vi-VN")} ${c
       <span>
         <strong class="block">{{ preview ? "Chọn ảnh khác" : "Chọn ảnh tin nhắn hoặc mã QR" }}</strong>
         <span class="text-sm text-soft">
-          <template v-if="operator">Kéo thả hoặc dán ảnh cũng được. </template>Ảnh không được lưu lại.
+          <template v-if="operator">Kéo thả hoặc dán ảnh cũng được. </template>{{ imagesStayOnPhone ? "Ảnh được kiểm tra ngay trên máy, không gửi đi đâu." : "Ảnh không được lưu lại." }}
         </span>
       </span>
       <input type="file" accept="image/*" class="sr-only" @change="pick" />
