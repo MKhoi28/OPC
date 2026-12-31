@@ -106,7 +106,7 @@ Kết quả trả về giữ tên trường như `SPEC-msg-check.md` để UI hi
 | Mã QR làm mờ, nghiêng, tối | 20/20 | 20/20 |
 | Thời gian một ảnh | 0,3 đến 3 s (giả lập) | 7 đến 10 s (CPU laptop) |
 
-Chạy app thật ở chế độ máy bay với 41 ảnh: 39 ảnh cả hai bên đều đọc được thì cảnh báo giống hệt server, nội dung mã QR cũng giống. Hai ảnh còn lại là file hỏng và ảnh 1x1 điểm: app báo không mở được. Chưa thử trên điện thoại thật.
+Chạy app thật ở chế độ máy bay với 41 ảnh: 39 ảnh cả hai bên đều đọc được thì cảnh báo giống hệt server, nội dung mã QR cũng giống. Hai ảnh còn lại là file hỏng và ảnh 1x1 điểm: app báo không mở được. Đã thử trên điện thoại Android thật (31/12): chạy được, chưa đo thời gian.
 
 ML Kit gửi số liệu sử dụng về Google (không gửi ảnh hay chữ trong ảnh). Điều khoản của Google buộc app phải nói với người dùng: đã ghi trong Cài đặt, mục Quyền riêng tư.
 
