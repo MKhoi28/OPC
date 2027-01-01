@@ -63,20 +63,20 @@ class ImageCheck(private val webView: WebView) {
 
     val analyzer = LocalAnalyzer.get(webView.context)
     val scored = text?.let(analyzer::scoreText)
-    val links = text?.let(analyzer::checkLinks).orEmpty().map(::link)
+    val links = text?.let(analyzer::checkLinks).orEmpty().map(::linkJson)
     val qrCodes = codes.mapNotNull { it.rawValue }.distinct().map { qrCode(it, analyzer) }
     return JSONObject()
       .put("alert", (scored?.first ?: 0) >= ALERT_AT || (qrCodes + links).any { it.getBoolean("alert") })
       .put("qr_codes", JSONArray(qrCodes))
       .put("text", text ?: JSONObject.NULL)
       .put("text_risk", scored?.first ?: JSONObject.NULL)
-      .put("reasons", JSONArray(scored?.second.orEmpty().map { JSONObject().put("phrase", it.phrase).put("score", it.score.toDouble()) }))
+      .put("reasons", reasonsJson(scored?.second.orEmpty()))
       .put("links", JSONArray(links))
   }
 
   private fun qrCode(data: String, analyzer: LocalAnalyzer): JSONObject {
     val vietqr = parseVietQr(data)
-    val link = if (vietqr == null) analyzer.checkLink(data)?.let(::link) else null
+    val link = if (vietqr == null) analyzer.checkLink(data)?.let(::linkJson) else null
     val flags = buildList {
       if (vietqr?.checksumOk == false) add(flag("vietqr_bad_checksum", true))
       // never alerts alone: on notes of a few words the model is often wrong
@@ -100,16 +100,20 @@ class ImageCheck(private val webView: WebView) {
     .put("currency", q.currency)
     .put("note", q.note ?: JSONObject.NULL)
     .put("checksum_ok", q.checksumOk)
-
-  private fun link(l: LinkCheck): JSONObject {
-    val flags = l.flags.map { flag(it, it in ALERTING) }
-    return JSONObject().put("url", l.url).put("host", l.host).put("flags", JSONArray(flags))
-      .put("alert", flags.any { it.getBoolean("alert") })
-  }
-
-  /** The page has its own words for every code here, so there is no message. */
-  private fun flag(code: String, alert: Boolean) = JSONObject().put("code", code).put("message", "").put("alert", alert)
 }
+
+/** A link as the page knows it; MessageLog uses these too. */
+fun linkJson(l: LinkCheck): JSONObject {
+  val flags = l.flags.map { flag(it, it in ALERTING) }
+  return JSONObject().put("url", l.url).put("host", l.host).put("flags", JSONArray(flags))
+    .put("alert", flags.any { it.getBoolean("alert") })
+}
+
+fun reasonsJson(reasons: List<Reason>) =
+  JSONArray(reasons.map { JSONObject().put("phrase", it.phrase).put("score", it.score.toDouble()) })
+
+/** The page has its own words for every code here, so there is no message. */
+private fun flag(code: String, alert: Boolean) = JSONObject().put("code", code).put("message", "").put("alert", alert)
 
 data class Piece(val left: Int, val top: Int, val bottom: Int, val text: String)
 

@@ -1,22 +1,25 @@
 <script setup lang="ts">
-// The subscriber's app: consent, a warning during a scam call, a log of analysed calls, and the
-// image check.
+// The subscriber's app: consent, a warning during a scam call, a log of analysed calls, the
+// message guard (Android only) and the image check.
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { ImageUp, Phone, Settings } from "lucide-vue-next";
+import { ImageUp, MessageSquareText, Phone, Settings } from "lucide-vue-next";
 import { imagesStayOnPhone, listCalls, settings } from "../shared/api";
 import ConnectionForm from "../shared/ConnectionForm.vue";
 import ImageCheck from "../shared/ImageCheck.vue";
 import type { CallRow } from "../shared/types";
 import CallDetail from "./CallDetail.vue";
 import CallHome from "./CallHome.vue";
+import { guard, onWarningTapped } from "./messages";
+import Messages from "./Messages.vue";
 import ScamWarning from "./ScamWarning.vue";
 
 const POLL_MS = 2000; // the server has something new every 2 s window
 
-const tab = ref<"calls" | "image" | "settings">("calls");
+const tab = ref<"calls" | "messages" | "image" | "settings">("calls");
 const rows = ref<CallRow[]>([]);
 const offline = ref("");
 const openId = ref<string>();
+const openChat = ref<number>();
 const logExtended = ref(false); // kept here so that it survives opening a call
 const opened = computed(() => rows.value.find((r) => r.call_id === openId.value));
 
@@ -49,6 +52,12 @@ async function loop() {
   if (!gone) timer = setTimeout(loop, POLL_MS);
 }
 onMounted(loop);
+onMounted(() =>
+  onWarningTapped((id) => {
+    tab.value = "messages";
+    openChat.value = id;
+  }),
+);
 onUnmounted(() => {
   gone = true;
   clearTimeout(timer);
@@ -58,6 +67,7 @@ watch(() => settings.myNumber, () => (rows.value = [])); // another subscriber's
 
 const TABS = [
   { id: "calls", name: "Cuộc gọi", icon: Phone },
+  ...(guard ? [{ id: "messages", name: "Tin nhắn", icon: MessageSquareText } as const] : []),
   { id: "image", name: "Kiểm tra ảnh", icon: ImageUp },
   { id: "settings", name: "Cài đặt", icon: Settings },
 ] as const;
@@ -73,6 +83,8 @@ const TABS = [
       <CallDetail v-if="opened && settings.protection && tab === 'calls'" :key="opened.call_id" :row="opened" @back="openId = undefined" />
 
       <CallHome v-else-if="tab === 'calls'" v-model:extended="logExtended" :calls="calls" :offline="offline" @open="openId = $event" />
+
+      <Messages v-else-if="tab === 'messages'" v-model:open="openChat" />
 
       <main v-else-if="tab === 'image'" class="px-5 py-8">
         <h1 class="text-2xl font-bold">Kiểm tra tin nhắn hoặc mã QR</h1>
@@ -98,19 +110,20 @@ const TABS = [
           <h2 class="font-bold text-white">Quyền riêng tư</h2>
           <p>TraceOn chỉ phân tích khi bạn đồng ý, và không lưu bản ghi âm hay ảnh bạn gửi kiểm tra.</p>
           <p v-if="imagesStayOnPhone">Ảnh được kiểm tra ngay trên máy. Bộ đọc chữ ML Kit của Google có gửi cho Google số liệu về cách nó hoạt động, nhưng không gửi ảnh hay nội dung trong ảnh.</p>
+          <p v-if="guard">Tin nhắn SMS, Zalo và Messenger được kiểm tra ngay trên máy, không gửi đi đâu, và tự xoá khỏi TraceOn sau 7 ngày.</p>
           <p>TraceOn không bao giờ tự chặn hay ngắt cuộc gọi của bạn.</p>
         </div>
       </main>
     </div>
 
-    <nav class="grid grid-cols-3 border-t border-line bg-deep pb-[env(safe-area-inset-bottom)]">
+    <nav class="grid auto-cols-fr grid-flow-col border-t border-line bg-deep pb-[env(safe-area-inset-bottom)]">
       <button
         v-for="t in TABS"
         :key="t.id"
         class="flex flex-col items-center gap-1 py-2.5 text-sm"
         :class="tab === t.id ? 'font-bold text-signal' : 'text-soft'"
         :aria-current="tab === t.id ? 'page' : undefined"
-        @click="(tab = t.id), (openId = undefined)"
+        @click="(tab = t.id), (openId = undefined), (openChat = undefined)"
       >
         <component :is="t.icon" class="size-6" aria-hidden="true" /> {{ t.name }}
       </button>

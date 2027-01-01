@@ -2,7 +2,7 @@ use std::{env, fs, path::Path};
 
 /// The Android project is generated and not in git, so every build makes these changes to it:
 /// (file under gen/android/app/src/main, the text to find, what to put in its place).
-const ANDROID: [(&str, &str, &str); 5] = [
+const ANDROID: [(&str, &str, &str); 8] = [
     // Android drops the scam warning's vibration without this
     (
         "AndroidManifest.xml",
@@ -21,12 +21,37 @@ const ANDROID: [(&str, &str, &str); 5] = [
         "dependencies {",
         "dependencies {\n    implementation(\"com.google.mlkit:text-recognition:16.0.1\")\n    implementation(\"com.google.mlkit:barcode-scanning:17.3.0\")",
     ),
+    // Android 13 asks the subscriber before we may show a warning (MessageGuard.kt)
+    (
+        "AndroidManifest.xml",
+        "    <application",
+        "    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />\n    <application",
+    ),
+    // LogCleaner keeps running after the phone restarts
+    (
+        "AndroidManifest.xml",
+        "    <application",
+        "    <uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\" />\n    <application",
+    ),
+    ("AndroidManifest.xml", "    </application>", SERVICES),
     // the launch screen
     ("res/values/themes.xml", "        <!-- Customize", LAUNCH),
     ("res/values-night/themes.xml", "        <!-- Customize", LAUNCH),
 ];
 const LAUNCH: &str =
     "        <item name=\"android:windowBackground\">#0f1b3d</item>\n        <!-- Customize";
+/// Only Android itself can start these: each needs a permission that no app can get.
+const SERVICES: &str = r#"        <service
+            android:name=".MessageGuard"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <service android:name=".LogCleaner" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
+    </application>"#;
 
 fn main() {
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android") {
@@ -40,10 +65,15 @@ fn complete_android_project() {
         ("android/Alarm.kt", "main/java/vn/edu/hcmut/traceon/Alarm.kt"),
         ("android/ImageCheck.kt", "main/java/vn/edu/hcmut/traceon/ImageCheck.kt"),
         ("android/MainActivity.kt", "main/java/vn/edu/hcmut/traceon/MainActivity.kt"),
+        ("android/MessageGuard.kt", "main/java/vn/edu/hcmut/traceon/MessageGuard.kt"),
+        ("android/MessageLog.kt", "main/java/vn/edu/hcmut/traceon/MessageLog.kt"),
+        ("android/MessagePage.kt", "main/java/vn/edu/hcmut/traceon/MessagePage.kt"),
+        ("android/ic_scam.xml", "main/res/drawable/ic_scam.xml"),
         ("android/VietQr.kt", "main/java/vn/edu/hcmut/traceon/VietQr.kt"),
         ("android/MessageAnalyzer.kt", "main/java/vn/edu/hcmut/traceon/MessageAnalyzer.kt"),
         ("android/test/MessageAnalyzerTest.kt", "test/java/vn/edu/hcmut/traceon/MessageAnalyzerTest.kt"),
         ("android/test/ImageCheckTest.kt", "test/java/vn/edu/hcmut/traceon/ImageCheckTest.kt"),
+        ("android/test/MessageGuardTest.kt", "test/java/vn/edu/hcmut/traceon/MessageGuardTest.kt"),
         ("android/generated/model.bin", "main/assets/model.bin"),
         ("android/generated/links.tsv", "main/assets/links.tsv"),
     ];

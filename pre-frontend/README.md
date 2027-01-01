@@ -45,9 +45,18 @@ pnpm tauri icon src-tauri/icons/icon.json         # puts our icon in the Android
 pnpm tauri android build --debug --apk --target aarch64    # a debug build may use http:// servers; a release build needs https://
 adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
 ```
-`tauri icon` also fills `src-tauri/icons/` with sizes we don't use: don't commit them. `build.rs` makes our changes to the generated Android project: vibration, the camera, ML Kit, the dark launch screen, and our Kotlin files from `src-tauri/android/`. That folder needs `generated/` (the message model and link rules, not in git): run `python -m msg_check.phone` in the repo root, or get it from whoever trained the model.
+`tauri icon` also fills `src-tauri/icons/` with sizes we don't use: don't commit them. `build.rs` makes our changes to the generated Android project: vibration, the camera, ML Kit, the message guard's services and permissions, the dark launch screen, and our Kotlin files from `src-tauri/android/`. That folder needs `generated/` (the message model and link rules, not in git): run `python -m msg_check.phone` in the repo root, or get it from whoever trained the model.
 
 On a phone, "Chọn ảnh tin nhắn hoặc mã QR" opens the gallery and "Chụp ảnh" the camera. The Android app checks images on the phone (`ImageCheck.kt`), without a server. Everywhere else they go to `POST /check/image`, and photos over 5 MiB or 25 megapixels are shrunk first.
+
+## Message guard (Android)
+"Tin nhắn", "Bảo vệ tin nhắn": TraceOn reads the notifications of the default SMS app, Zalo and Messenger, checks each one-to-one chat on the phone and warns (`SPEC-msg-guard.md`). It also works while the app is closed. Messages stay 7 days in the app's own storage, outside Android's backup, and never reach the server or logcat.
+
+To try it without a second phone, on a debug build with the switch on:
+```
+adb shell "cmd notification post -S messaging --message 'An:cài app này nha https://files.example/VNeID.apk' t1 x"
+```
+Kotlin tests: `gradlew :app:testUniversalDebugUnitTest` in `src-tauri/gen/android`, after a build.
 
 ## Brand
 Colours are the TraceOn palette, named in `src/shared/style.css`. `public/logo.svg` is the logo for dark backgrounds; `public/icon.svg` is the same logo on Navy Night, the source of the app icons. Android shows only the middle of its icon, so it has its own drawing with more room, `src-tauri/icons/android-foreground.svg`. The web app's icons are `public/pwa-*.png`, made with `pnpm tauri icon --png` from `icon.svg` and, for Android, `src-tauri/icons/pwa-maskable.svg`.
@@ -55,4 +64,5 @@ Colours are the TraceOn palette, named in `src/shared/style.css`. `public/logo.s
 ## Code
 - `src/shared/`: `types.ts` (the server's messages), `api.ts` (settings, HTTP), `stream.ts` (call audio over WebSocket), `format.ts` (words, queue order, highlighting), and the parts both pages use.
 - `src/console/`, `src/phone/`: one folder per page.
-- `src-tauri/`: opens the windows. It has no commands and grants the pages no system access; on Android, `MainActivity.kt` gives them two things: the alarm sound and the image check.
+- `src-tauri/android/`: the Android app's own parts. `MessageGuard.kt` (the listener and its warning), `MessageLog.kt` (chats, 7-day deletion), `MessagePage.kt` (what `src/phone/messages.ts` can call), `MessageAnalyzer.kt` and `ImageCheck.kt` (the checks), `Alarm.kt`.
+- `src-tauri/`: opens the windows. It has no commands and grants the pages no system access; on Android, `MainActivity.kt` gives them three things: the alarm sound, the image check and the message guard.

@@ -101,6 +101,14 @@ export interface QrCode {
   alert: boolean;
 }
 
+/** The phone's check of a chat's latest messages (MessageAnalyzer.kt). */
+export interface MessageResult {
+  alert: boolean;
+  risk: number; // 0 without reasons: not scored, too short or not Vietnamese
+  reasons: { phrase: string; score: number }[];
+  links: LinkCheck[];
+}
+
 export interface ImageResult {
   alert: boolean;
   qr_codes: QrCode[];

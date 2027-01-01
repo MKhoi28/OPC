@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clock, duration, flagText, highlight, hookNames, imageVerdict, level, needsReview, sortQueue, when, whenShort } from "./format.ts";
+import { clock, duration, flagText, highlight, hookNames, imageVerdict, level, messageVerdict, needsReview, sortQueue, when, whenShort } from "./format.ts";
 import { toPcm16 } from "./pcm.ts";
-import type { CallRow, ImageResult, LinkCheck, QrCode } from "./types.ts";
+import type { CallRow, ImageResult, LinkCheck, MessageResult, QrCode } from "./types.ts";
 
 const row = (over: Partial<CallRow> = {}): CallRow => ({
   call_id: "c", caller: "0901", callee: "0987", active: false, max_call_risk: 10, alert_at_s: null,
@@ -73,6 +73,17 @@ test("the verdict on a checked image never sounds safer than the check was", () 
   assert.equal(tone({ qr_codes: [code("other"), code("vietqr", { vietqr })] }), "calm");
   assert.match(imageVerdict(image({ qr_codes: [code("vietqr", { vietqr })] })).advice, /tên và số tài khoản/);
   assert.match(imageVerdict(image({ alert: true }), true).title, /chuyển quản trị viên/);
+});
+
+test("a chat's verdict", () => {
+  const link = (code: string): LinkCheck => ({ url: "a.vn", host: "a.vn", flags: [{ code, message: "", alert: false }], alert: false });
+  const tone = (risk: number, over: Partial<MessageResult> = {}) =>
+    messageVerdict({ alert: false, risk, reasons: [{ phrase: "a", score: 1 }], links: [], ...over }).tone;
+  assert.equal(messageVerdict(null).tone, "plain");
+  assert.equal(tone(0, { reasons: [] }), "plain"); // not scored
+  assert.equal(tone(0, { reasons: [], links: [link("shortener")] }), "watch");
+  assert.deepEqual([1, 39, 40, 74].map((risk) => tone(risk)), ["calm", "calm", "watch", "watch"]);
+  assert.equal(tone(0, { alert: true, reasons: [] }), "alarm"); // a link alone
 });
 
 test("times", () => {

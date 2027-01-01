@@ -1,5 +1,5 @@
 // Server data to words on the screen, and the order of the review queue.
-import type { CallRow, Flag, Hook, ImageFlag, ImageResult } from "./types";
+import type { CallRow, Flag, Hook, ImageFlag, ImageResult, MessageResult } from "./types";
 
 export const ALERT_AT = 75; // the server decides on alerts; this only places the line and the colours
 
@@ -76,6 +76,37 @@ export function imageVerdict(r: ImageResult, operator = false): { tone: Tone; ti
     advice: r.qr_codes.some((q) => q.vietqr)
       ? "Kết quả này có thể sót. Hãy kiểm tra đúng tên và số tài khoản người nhận trước khi chuyển tiền."
       : "Kết quả này có thể sót. Nếu vẫn nghi ngờ, hãy gọi số chính thức để hỏi lại.",
+  };
+}
+
+/** The same for a chat; `short` is for the list. */
+export function messageVerdict(r: MessageResult | null): { tone: Tone; title: string; short: string; advice: string } {
+  if (r?.alert)
+    return {
+      tone: "alarm",
+      title: "Có dấu hiệu lừa đảo",
+      short: "Có dấu hiệu lừa đảo",
+      advice: "Đừng chuyển tiền, đừng mở liên kết và đừng đọc mã OTP cho ai.",
+    };
+  if (r && (level(r.risk) !== "low" || r.links.some((l) => l.flags.length)))
+    return {
+      tone: "watch",
+      title: "Cần xem kỹ trước khi tin",
+      short: "Cần xem kỹ",
+      advice: "Có vài điểm đáng ngờ. Hãy gọi số chính thức để hỏi lại trước khi làm theo.",
+    };
+  if (!r || (r.risk === 0 && !r.reasons.length))
+    return {
+      tone: "plain",
+      title: "Chưa đủ để đánh giá",
+      short: "Chưa đánh giá",
+      advice: "TraceOn chỉ chấm được tin nhắn tiếng Việt từ 8 từ trở lên.",
+    };
+  return {
+    tone: "calm",
+    title: "Chưa thấy dấu hiệu lừa đảo",
+    short: "Chưa thấy dấu hiệu",
+    advice: "Kết quả này có thể sót. Nếu vẫn nghi ngờ, hãy gọi số chính thức để hỏi lại.",
   };
 }
 

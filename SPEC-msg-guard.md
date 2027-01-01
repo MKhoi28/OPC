@@ -18,6 +18,7 @@ Phát hiện tin nhắn lừa đảo từ thông báo SMS, Zalo, Messenger, xử
 - App là một app Tauri, có kiểm tra ảnh ở cả hai trang, trên nhánh `rebuild-tauri-app`.
 - Đo ngày 25/12 trên 21 ảnh chụp hội thoại lừa đảo: cảnh báo 14. Số này không dùng được nữa: ngày 31/12, model cũ báo nhầm cả 3 ảnh chat bình thường và 57% SMS thật bình thường. Số mới ở phần "Model tin nhắn".
 - Phần backend đã xong ngày 31/12: `analyze` bằng Kotlin, khớp bản Python trên 398 bộ tin, chạy trên Android giả lập. Xem "Bàn giao cho Khang".
+- Phần frontend đã xong ngày 1/1/2027: listener, công tắc, log 7 ngày, cảnh báo và tab "Tin nhắn". Đã thử trên Android 15 giả lập. Xem "Frontend đã làm".
 - Model cuộc gọi (PhoWhisper-medium) không dùng lại được cho tin nhắn.
 
 ## Phân chia công việc
@@ -125,7 +126,7 @@ Không làm trong đợt này vì thời gian gấp. Chỉ làm Android.
 ## Tiêu chí hoàn thành
 
 - Phát hiện ít nhất 80% tin lừa đảo và báo nhầm không quá 20%. Đạt trên SMS thật (83% / 4%), **chưa đạt** trên ảnh hội thoại của nhóm (8/21).
-- `analyze` chạy dưới 200 ms trên điện thoại thật. Trên giả lập: thường 10 ms, chậm nhất 148 ms.
+- `analyze` chạy dưới 200 ms trên điện thoại thật. Trên giả lập: thường 10 ms, chậm nhất 148 ms. Trên Galaxy A31 (Android 12, 1/1/2027, 398 bộ tin): thường 5 ms, 95% dưới 181 ms, chậm nhất 224 ms, nạp model 0,35 s; điểm khớp Python cả 398.
 - Bật chế độ máy bay, việc phân tích vẫn hoạt động.
 
 ## Đã chốt
@@ -148,3 +149,15 @@ if (result.alert) { /* hiện cảnh báo nếu flow chưa được cảnh báo 
 5. `reasons` có thể rỗng khi cảnh báo đến từ link: lúc đó hiện `links[].flags`.
 6. App cài từ file APK trên Android 13 trở lên có thể bị chặn quyền đọc thông báo. Người dùng mở Cài đặt, Ứng dụng, TraceOn, menu ba chấm, "Cho phép cài đặt bị hạn chế".
 7. Kiểm tra model sau khi build: `gradlew :app:testUniversalDebugUnitTest` trong `src-tauri/gen/android`.
+
+## Frontend đã làm
+
+`MessageGuard.kt` (listener, cảnh báo), `MessageLog.kt` (flow, log), `MessagePage.kt` (cầu nối với `src/phone/messages.ts`), tab `Messages.vue`.
+
+- **SMS đọc từ app SMS mặc định của máy**, không theo danh sách cố định: nhiều máy dùng Truecaller hay Google Messages.
+- Chỉ đọc tin đến sau khi người dùng bật. Bật lại hoặc xoá log thì tính lại từ lúc đó.
+- "Cảnh báo ở mức này" là lý do cảnh báo: điểm từ 75, link tải app, link trong danh sách đen. Mỗi flow cảnh báo một lần cho mỗi lý do trong 7 ngày.
+- Tin trùng: cùng nội dung, cách nhau dưới 1 phút.
+- Android tắt app giữa lúc đang chấm thì chấm tiếp khi listener chạy lại.
+- Log nằm ngoài vùng Android sao lưu lên tài khoản Google. Mỗi ngày có một job xoá tin quá 7 ngày, cả khi công tắc tắt.
+- **Chưa giải quyết: nhóm chat Zalo.** SMS và Messenger ghi rõ thông báo nào là nhóm, Zalo thì không (bản 26.12.02, cùng một kênh, không có cờ nhóm), nên tin nhóm Zalo hiện vẫn được đọc. Cần xem thông báo nhóm thật để tìm cách phân biệt.
