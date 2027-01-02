@@ -64,6 +64,7 @@ def check_image(data: bytes) -> dict:
         "text": message,
         "text_risk": risk,
         "reasons": reasons,
+        "asks": bool(message) and text.asks(message),
         "links": links,
     }
 

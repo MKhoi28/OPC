@@ -1,6 +1,6 @@
 // Settings and HTTP calls to the live_app server. The call stream is in stream.ts.
 import { reactive, watch } from "vue";
-import type { CallRow, CallSummary, Decision, Health, ImageResult } from "./types";
+import type { CallRow, CallSummary, Decision, Health, ImageResult, LinkCheck } from "./types";
 
 const KEY = "traceon.settings";
 
@@ -48,14 +48,14 @@ const PROBLEMS: Record<number, string> = {
   503: "Máy chủ này chưa bật phần kiểm tra ảnh. Hãy báo người quản trị cài thêm, hoặc kết nối máy chủ khác.",
 };
 
-async function request<T>(path: string, params?: Record<string, string>, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, params?: Record<string, string>, init?: RequestInit, problems = PROBLEMS): Promise<T> {
   let r: Response;
   try {
     r = await fetch(serverUrl(path, params), init);
   } catch {
     throw new Error("Không kết nối được máy chủ. Kiểm tra mạng và địa chỉ trong phần “Kết nối máy chủ”, rồi thử lại.");
   }
-  if (!r.ok) throw new Error(PROBLEMS[r.status] ?? `Máy chủ báo lỗi ${r.status}.`);
+  if (!r.ok) throw new Error(problems[r.status] ?? `Máy chủ báo lỗi ${r.status}.`);
   return r.json();
 }
 
@@ -69,33 +69,56 @@ export const reportCall = (id: string) => request<CallRow>(`${call(id)}/report`,
 export const decideCall = (id: string, value: Decision) =>
   request<CallRow>(`${call(id)}/decision`, { value }, POST);
 
+const NO_SANDBOX = "Máy chủ này chưa có phần mở thử liên kết. Hãy cập nhật máy chủ rồi thử lại.";
+const LINK_PROBLEMS = { ...PROBLEMS, 404: NO_SANDBOX, 413: "Địa chỉ này quá dài để mở thử.", 503: NO_SANDBOX };
+const openedLinks = new Map<string, Partial<LinkCheck>>();
+/** Puts back what was found behind links opened earlier: the message screen reads its chats again every 2 s. */
+export const recallOpened = (links: LinkCheck[] = []) => links.forEach((l) => Object.assign(l, openedLinks.get(l.url)));
+
+/** The server opens the page, so the subscriber doesn't have to; the answer is written into [link]. */
+export async function openLink(link: LinkCheck): Promise<void> {
+  const { host, flags, alert } = await request<LinkCheck>("/check/link", {}, { ...POST, body: link.url }, LINK_PROBLEMS);
+  openedLinks.set(link.url, { host, flags, alert, opened: true });
+  recallOpened([link]);
+}
+
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_PIXELS = 25_000_000;
 
 /** Set by the Android app (src-tauri/android/ImageCheck.kt): there an image never leaves the phone. */
 interface PhoneImageCheck {
   check(id: number, image: string): void; // answers with traceonImageChecked(id, result), null if unreadable
+  scan(id: number): void; // the same, and undefined if the scanner was closed
 }
 const page = window as unknown as {
   TraceOnImageCheck?: PhoneImageCheck;
-  traceonImageChecked: (id: number, result: ImageResult | null) => void;
+  traceonImageChecked: (id: number, result?: ImageResult | null) => void;
 };
 export const imagesStayOnPhone = !!page.TraceOnImageCheck;
-const waiting = new Map<number, (r: ImageResult | null) => void>();
+const waiting = new Map<number, (r?: ImageResult | null) => void>();
 page.traceonImageChecked = (id, result) => {
   waiting.get(id)?.(result);
   waiting.delete(id);
 };
 let asked = 0;
+const askPhone = (ask: (id: number) => void) =>
+  new Promise<ImageResult | null | undefined>((done) => {
+    waiting.set(++asked, done);
+    ask(asked);
+  });
+
+/** The phone's live QR scanner; undefined if the subscriber closed it. */
+export async function scanQr(): Promise<ImageResult | undefined> {
+  const result = await askPhone((id) => page.TraceOnImageCheck!.scan(id));
+  if (result === null) throw new Error("Không mở được máy quét. Kiểm tra mạng rồi thử lại, hoặc bấm “Chụp ảnh”.");
+  return result;
+}
 
 async function checkOnPhone(phone: PhoneImageCheck, file: Blob): Promise<ImageResult> {
   const image = new Uint8Array(await (await fit(file, true)).arrayBuffer());
   let bytes = "";
   for (const b of image) bytes += String.fromCharCode(b);
-  const result = await new Promise<ImageResult | null>((done) => {
-    waiting.set(++asked, done);
-    phone.check(asked, btoa(bytes));
-  });
+  const result = await askPhone((id) => phone.check(id, btoa(bytes)));
   if (!result) throw new Error(PROBLEMS[415]);
   return result;
 }

@@ -69,6 +69,11 @@ test("the verdict on a checked image never sounds safer than the check was", () 
   assert.match(imageVerdict(image({ text: "a" })).advice, /tiếng Việt/);
   assert.equal(tone({ text: "a", text_risk: 1, links: [shortened] }), "watch");
   assert.equal(tone({ qr_codes: [code("link", { link: shortened })] }), "watch");
+  const fake = { ...shortened, alert: true, opened: true }; // found bad by opening it, after the image was checked
+  assert.equal(tone({ qr_codes: [code("link", { link: fake })] }), "alarm");
+  assert.equal(tone({ text: "a", text_risk: 1, links: [fake] }), "alarm");
+  assert.equal(tone({ text: "a", text_risk: 1, asks: true }), "watch"); // never "no sign of a scam"
+  assert.equal(tone({ text: "a", text_risk: 90, alert: true, asks: true }), "alarm");
   assert.equal(tone({ qr_codes: [code("other"), code("other")] }), "plain"); // no rule looked at these
   assert.equal(tone({ qr_codes: [code("other"), code("vietqr", { vietqr })] }), "calm");
   assert.match(imageVerdict(image({ qr_codes: [code("vietqr", { vietqr })] })).advice, /tên và số tài khoản/);
@@ -84,6 +89,8 @@ test("a chat's verdict", () => {
   assert.equal(tone(0, { reasons: [], links: [link("shortener")] }), "watch");
   assert.deepEqual([1, 39, 40, 74].map((risk) => tone(risk)), ["calm", "calm", "watch", "watch"]);
   assert.equal(tone(0, { alert: true, reasons: [] }), "alarm"); // a link alone
+  assert.deepEqual([0, 37].map((risk) => tone(risk, { asks: true })), ["watch", "watch"]);
+  assert.equal(tone(90, { alert: true, asks: true }), "alarm");
 });
 
 test("times", () => {

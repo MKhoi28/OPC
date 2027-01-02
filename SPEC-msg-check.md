@@ -30,6 +30,7 @@ const res = await fetch(`${base}/check/image?token=${token}`, {
 | `alert` | `true` if anything in the image alerts on its own: a QR code, a link, or the text (`text_risk ≥ 75`). Same wording as calls: *"High scam risk — escalate to administrator"* |
 | `qr_codes` | every QR code found, in reading order (top to bottom); `[]` if none |
 | `text` | T25: the message text read from the image, lines joined by `\n`; `null` if there is none |
+| `asks` | `true` if a person asks for money or a code in the text (word rules, `text.asks`). Never alerts; the page then says "Cần xem kỹ" and tells the reader to call them back |
 | `text_risk` | T25: 0–100, how scam-like the text is; `null` if there is no text, if the text is English (the classifier only learned Vietnamese), or if the server has no training data to score it with (`text` is then still filled) |
 | `reasons` | T25: up to 3 phrases of 4 words that pushed `text_risk` up, strongest first: `[{"phrase", "score"}]`; `score` is how far the log-odds fall without the phrase, so it can be above 1 |
 | `links` | T25: a link check (below) for every link found in the text |
@@ -57,6 +58,18 @@ const res = await fetch(`${base}/check/image?token=${token}`, {
 | `shortener` | a link shortener (bit.ly, tinyurl.com, …) hides the real address | no |
 | `ip_host` | the host is a bare IP address | no |
 | `punycode` | the host uses look-alike letters (`xn--`) | no |
+
+**`POST /check/link?token=<API_TOKEN>`** opens a link in a sandbox, when someone asks for it ("Mở thử an toàn").
+- **Body:** the address as plain text, at most 4096 bytes. Up to about 12 s.
+- **Response 200:** the same object as an entry of `links`, for the page the link really leads to after redirects. Extra `flags`:
+
+| `code` | Alerts | Meaning |
+|---|---|---|
+| `app_download` | yes | the link, or a link on its page, downloads an app or program |
+| `fake_login` | yes | the page asks for a password, code or card and uses a bank's or agency's name on another site |
+| `asks_secret` | no | the page asks for a password, code or card, without such a name |
+| `unopened` | no | the page could not be opened (gone, refused, too slow, or not on the public web) |
+| `unseen` | no | the page is drawn by scripts, which the sandbox doesn't run |
 
 **Errors** (FastAPI's usual body, `{"detail": "..."}`):
 | Status | `detail` |
@@ -106,7 +119,8 @@ A message screenshot (T25):
 - **QR decoding:** OpenCV's `QRCodeDetectorAruco` and `QRCodeDetector`, results merged. On 20 simulated bad photos (skewed, blurred, dark) they read 16 and 8 alone, 17 together.
 - **VietQR:** the EMVCo tag-length-value format. The bank name comes from a BIN table; the checksum is CRC-16/CCITT-FALSE over everything up to and including `6304`.
 - **Links:** parsed from QR codes (T24) and from the text (T25), then checked by the rules above. Official domains for `brand_mismatch` are a short allowlist in `msg_check/links.py`. The ChongLuaDao blocklist (CC0, mirrored by `vn-badsite-filter`) ships as `msg_check/blocklist.txt` and is looked up locally. **The mirror stopped updating in April 2025**, so newer scam sites are not in it.
-- **The server never opens a link.** Fetching one could reach the internal network, or tell the scammer that the link was clicked.
+- **The server opens a link only when asked to** (`visit.py`, 2027-01-02). It downloads the page as text and never runs it: no browser, no cookies, nothing saved, at most 1 MB and 12 s. It connects only to public addresses on ports 80 and 443, checked again at every redirect, so a link can't reach the internal network. The scammer's site does see a visit, from the server's address and not the subscriber's.
+- **What the sandbox misses:** pages drawn by scripts (`unseen`), sites that refuse servers (`unopened`), and scams that ask for none of the above, such as a fake shop. An open page with no flag is not proof that it is safe. On 30 well-known sites it gave no false alert (2027-01-02); f-droid.org alerts, because it offers an `.apk`. It has not been measured on live scam sites.
 - **Text risk (T25):** EasyOCR, then TF-IDF character n-grams and logistic regression, accents removed. Trained on real SMS and social media comments (`data/messages/`, sources in `msg_check/text.py`), messages and chats we wrote (`msg_check/official.txt`, `chats.txt`) and parts of each synthetic call (`data/scripts`). It trains when the server starts (about 5 s), so there is no model file; without `data/messages/` the text is returned unscored. `text_risk` = scam probability × 100.
 - **OCR spike (2026-12-22):** 5 rendered screenshots, laptop CPU. EasyOCR: 1–7% character errors, about 3.3 s each. PaddleOCR `vi`: 11–19%, 0.6 s, because its model lacks most Vietnamese accents.
 - **Text risk, measured 2026-12-22:** held-out messages (20%, repeats removed): 93% accuracy; at 75, 85% of scams alert and 3% of normal messages. Simulated 3-message screenshots: 87% and 1%. **Known weakness:** the dataset is chat and call lines, not official SMS. Of 6 hand-written normal messages, 2 alerted: an OTP notice (81) and a Viettel plan reminder (93).
@@ -133,11 +147,12 @@ msg_check/
   check.py       one image -> the response above
   qr.py          decode QR codes; parse VietQR
   links.py       link rules, official domains, blocklist lookup
+  visit.py       opens a link in a sandbox
   blocklist.txt  ChongLuaDao's scam sites (CC0, April 2025)
   ocr.py         T25: image -> text
   text.py        T25: train and score the text classifier
   evaluate.py    score the team's test images (labels.csv, <id>.png|jpg, <id>.txt per QR image)
-live_app/server.py   POST /check/image (thin: checks the token and size, calls msg_check)
+live_app/server.py   POST /check/image, /check/link (thin: checks the token and size, calls msg_check)
 tests/msg_check/
 ```
 

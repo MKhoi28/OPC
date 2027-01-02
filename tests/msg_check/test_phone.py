@@ -25,13 +25,20 @@ def test_few_words_and_english_get_no_score(clf):
     assert analyze(["tài khoản bị khóa", "đọc mã OTP"], clf)["risk"] == 0  # 7 words
     english = "Send us the OTP code from your bank now to stop the report."
     assert analyze([english], clf)["risk"] == 0
-    assert analyze([], clf) == {"risk": 0, "alert": False, "reasons": [], "links": []}
+    assert analyze([], clf) == {
+        "risk": 0, "alert": False, "asks": False, "reasons": [], "links": [],
+    }  # fmt: skip
 
 
 def test_a_dangerous_link_alerts_without_a_score(clf):
     r = analyze(["cài app này nha", "https://files.example/VNeID.apk"], clf)
     assert (r["risk"], r["alert"]) == (0, True)
     assert not analyze(["xem bit.ly/3xYzAbc"], clf)["alert"]
+
+
+def test_asking_for_money_is_marked_but_does_not_alert(clf):
+    r = analyze(["tối nay ăn cơm nhà nhé", "cho mẹ mượn 500k"], clf)
+    assert r["asks"] and not r["alert"]
 
 
 def test_model_file(clf):
@@ -47,10 +54,11 @@ def test_model_file(clf):
 def test_links_file_has_every_table():
     rows = [line.split("\t") for line in links_file().splitlines()]
     tables = {"in_text", "app_file", "english", "shortener", "brand", "bank", "blocked"}
+    tables |= {"money", "code", "has_code", "company"}
     assert {r[0] for r in rows} == tables
     assert ["brand", "vietcombank", "vietcombank.com.vn"] in rows
     assert ["bank", "970436", "Vietcombank"] in rows
-    assert all(r"\w" not in r[1] for r in rows[:2])
+    assert not any(c in x for r in rows[:6] for x in r for c in (r"\w", r"\b"))
     assert phone.MIN_WORDS == 8  # also written in MessageAnalyzer.kt
 
 

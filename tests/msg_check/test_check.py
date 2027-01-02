@@ -13,7 +13,7 @@ EDITED = (  # SPEC-msg-check's example: the amount was changed after the code wa
     "5303704540790000005802VN62120808nop phat63047C40"
 )
 EMPTY = {"alert": False, "qr_codes": [], "text": None, "text_risk": None, "reasons": [],
-         "links": []}  # fmt: skip
+         "asks": False, "links": []}  # fmt: skip
 
 
 @pytest.fixture

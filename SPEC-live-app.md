@@ -47,7 +47,7 @@ Server → client (text JSON):
 
 **`POST /calls/{call_id}/decision?token=...&value=escalated|reviewed`** → the call's row, with `decision` set. It records what the fraud team decided; nothing is blocked or hung up.
 
-**`POST /check/image?token=...`**: a reported screenshot or QR photo, see [SPEC-msg-check.md](SPEC-msg-check.md).
+**`POST /check/image?token=...`**: a reported screenshot or QR photo, and **`POST /check/link?token=...`**: a link to open in a sandbox. See [SPEC-msg-check.md](SPEC-msg-check.md).
 
  Persistence (a database) is out of scope for the prototype.
 

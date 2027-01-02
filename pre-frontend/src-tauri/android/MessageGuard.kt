@@ -26,6 +26,7 @@ class MessageGuard : NotificationListenerService() {
 
   /** Android starts us at boot and after an update too: read what arrived in between. */
   override fun onListenerConnected() {
+    running = true
     LogCleaner.schedule(this)
     if (!GuardSettings(this).enabled) return requestUnbind()
     activeNotifications?.forEach(::take)
@@ -34,7 +35,12 @@ class MessageGuard : NotificationListenerService() {
 
   override fun onNotificationPosted(posted: StatusBarNotification) = take(posted)
 
+  override fun onListenerDisconnected() {
+    running = false
+  }
+
   override fun onDestroy() {
+    running = false
     worker.shutdown()
     super.onDestroy()
   }
@@ -119,6 +125,10 @@ class MessageGuard : NotificationListenerService() {
   }
 
   companion object {
+    /** Whether Android has started us. Some phones (Xiaomi's Autostart) don't, although we may read. */
+    @Volatile var running = false
+      private set
+
     const val OPEN_CHAT = "chat"
     const val CHANNEL = "scam_messages"
     private const val TAG = "scam_message"

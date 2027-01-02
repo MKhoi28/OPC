@@ -15,14 +15,16 @@ class MessageAnalyzerTest {
   fun answersLikePython() {
     val rows = File(dir, "cases.tsv").readLines().map { it.split('\t') }
     assertTrue(rows.size > 300)
-    val wrong = rows.mapNotNull { (messages, risk, alert, scores, links) ->
+    val wrong = rows.mapNotNull { row ->
+      val (messages, risk, alert, scores, links) = row
       val r = analyzer.analyze(messages.split("␞").map { Msg(it, 0) })
       val wanted = scores.split("|").filter { it.isNotEmpty() }.map { it.toFloat() }
       val same = abs(r.risk - risk.toInt()) <= 1 &&
         (r.alert == alert.toBoolean() || abs(risk.toInt() - 75) <= 1) &&
         r.reasons.size == wanted.size && r.reasons.zip(wanted).all { (a, b) -> abs(a.score - b) < 0.02f } &&
-        r.links.joinToString("|") { (listOf(it.host) + it.flags).joinToString(" ") } == links
-      if (same) null else "$messages\n  python: $risk $alert $scores $links\n  kotlin: $r"
+        r.links.joinToString("|") { (listOf(it.host) + it.flags).joinToString(" ") } == links &&
+        r.asks == row[5].toBoolean()
+      if (same) null else "$messages\n  python: $risk $alert $scores $links ${row[5]}\n  kotlin: $r"
     }
     assertEquals("${wrong.size} of ${rows.size} differ:\n${wrong.take(5).joinToString("\n")}", 0, wrong.size)
   }

@@ -15,11 +15,12 @@ const ANDROID: [(&str, &str, &str); 8] = [
         "    <application",
         "    <queries><intent><action android:name=\"android.media.action.IMAGE_CAPTURE\" /></intent></queries>\n    <application",
     ),
-    // reads images on the phone (ImageCheck.kt); both bring their models along, nothing is downloaded
+    // reads images on the phone (ImageCheck.kt). ML Kit brings its models along; Google Play services
+    // downloads the live scanner the first time it is used
     (
         "../../build.gradle.kts",
         "dependencies {",
-        "dependencies {\n    implementation(\"com.google.mlkit:text-recognition:16.0.1\")\n    implementation(\"com.google.mlkit:barcode-scanning:17.3.0\")",
+        "dependencies {\n    implementation(\"com.google.mlkit:text-recognition:16.0.1\")\n    implementation(\"com.google.mlkit:barcode-scanning:17.3.0\")\n    implementation(\"com.google.android.gms:play-services-code-scanner:16.1.0\")",
     ),
     // Android 13 asks the subscriber before we may show a warning (MessageGuard.kt)
     (
@@ -86,7 +87,7 @@ fn complete_android_project() {
         fs::copy(from, &to).expect("run `pnpm tauri android init` first");
     }
     let tables = fs::read_to_string("android/generated/links.tsv").unwrap();
-    assert!(tables.contains("\nbank\t"), "android/generated is too old for this code: get it again, or run `python -m msg_check.phone`");
+    assert!(tables.contains("\nmoney\t"), "android/generated is too old for this code: get it again, or run `python -m msg_check.phone`");
     for (file, find, put) in ANDROID {
         let path = format!("gen/android/app/src/main/{file}");
         println!("cargo:rerun-if-changed={path}");

@@ -6,6 +6,7 @@ import pytest
 from msg_check.ocr import join_lines
 from msg_check.text import (
     OWN,
+    asks,
     is_english,
     load_comments,
     load_conversations,
@@ -109,3 +110,19 @@ def test_join_lines_restores_reading_order():
     boxes = [(box(200, 13), "thông tin"), (box(10, 60), "dòng hai"), (box(10, 10), "cập nhật")]
     assert join_lines(boxes) == "cập nhật thông tin\ndòng hai"
     assert join_lines([]) is None
+
+
+@pytest.mark.parametrize("message, expected", [
+    ("chồng ơi, chuyển em 10 triệu đi shopping i", True),
+    ("cho t mượn 200k đi", True),
+    ("ck giup minh 3tr vo stk nay", True),
+    ("gửi mã OTP qua đây cho anh", True),
+    ("Nhap ma OTP 3543 de dang nhap", False),  # a real one carries its code
+    ("Quy khach vui long nap tien vao tai khoan", False),  # a company, not a person
+    ("TK 0123 PS: -556.000d ND: chuyen tien QR", False),
+    ("đừng gửi mã OTP cho ai", False),
+    ("nhớ em quá, mấy ngày rùi ko gặp", False),
+    ("500.000 đồng 2 cái váy", False),  # "dong 2" and "vay" only without accents
+])  # fmt: skip
+def test_asks(message, expected):
+    assert asks(message) is expected

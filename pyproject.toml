@@ -13,7 +13,7 @@ dependencies = ["numpy"]
 data = ["google-genai", "soundfile", "scipy", "requests", "jiwer"]
 train = ["torch", "transformers", "peft", "datasets", "safetensors", "jiwer"]
 app = ["fastapi", "uvicorn[standard]", "scipy", "websockets"]
-msg = ["opencv-python-headless>=4.8", "pillow", "scikit-learn", "easyocr"]
+msg = ["opencv-python-headless>=4.8", "pillow", "scikit-learn", "easyocr", "certifi"]
 dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]

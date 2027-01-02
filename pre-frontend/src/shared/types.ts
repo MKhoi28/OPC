@@ -79,6 +79,7 @@ export interface LinkCheck {
   host: string;
   flags: ImageFlag[];
   alert: boolean;
+  opened?: boolean; // the server has opened it: host and flags are those of the page it leads to
 }
 
 export interface VietQr {
@@ -107,6 +108,7 @@ export interface MessageResult {
   risk: number; // 0 without reasons: not scored, too short or not Vietnamese
   reasons: { phrase: string; score: number }[];
   links: LinkCheck[];
+  asks?: boolean; // a person asks for money or a code; missing in older results
 }
 
 export interface ImageResult {
@@ -116,4 +118,5 @@ export interface ImageResult {
   text_risk: number | null; // null with a text: the server couldn't score it
   reasons: { phrase: string; score: number }[];
   links: LinkCheck[];
+  asks?: boolean; // a person asks for money or a code; missing in older results
 }

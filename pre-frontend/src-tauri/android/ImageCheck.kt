@@ -12,6 +12,8 @@ import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -34,14 +36,25 @@ class ImageCheck(private val webView: WebView) {
   /** [image]: PNG or JPEG in base64, already upright. Answers window.traceonImageChecked(id, result or null). */
   @JavascriptInterface
   fun check(id: Int, image: String) {
-    worker.execute {
-      val answer = try {
-        check(Base64.decode(image, Base64.DEFAULT)).toString()
-      } catch (e: Exception) {
-        "null" // not an image, or a part that can't be read: the page says so
-      }
-      webView.post { webView.evaluateJavascript("traceonImageChecked($id, $answer)", null) }
+    worker.execute { answer(id) { check(Base64.decode(image, Base64.DEFAULT)).toString() } }
+  }
+
+  /** Opens Google's live QR scanner. Answers like [check]; undefined if the subscriber closed it. */
+  @JavascriptInterface
+  fun scan(id: Int) {
+    val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
+    GmsBarcodeScanning.getClient(webView.context, options).startScan().addOnCompleteListener(worker) { scanned ->
+      answer(id) { if (scanned.isCanceled) "undefined" else result(listOfNotNull(scanned.result.rawValue), null).toString() }
     }
+  }
+
+  private fun answer(id: Int, work: () -> String) {
+    val answer = try {
+      work()
+    } catch (e: Exception) {
+      "null" // not an image, no scanner, or a part that can't be read: the page says so
+    }
+    webView.post { webView.evaluateJavascript("traceonImageChecked($id, $answer)", null) }
   }
 
   private fun check(data: ByteArray): JSONObject {
@@ -60,17 +73,21 @@ class ImageCheck(private val webView: WebView) {
     }
     val lines = Tasks.await(textReader.process(InputImage.fromBitmap(bitmap, 0))).textBlocks.flatMap { it.lines }
     val text = joinLines(lines.mapNotNull { l -> l.boundingBox?.let { Piece(it.left, it.top, it.bottom, l.text) } })
+    return result(codes.mapNotNull { it.rawValue }.distinct(), text)
+  }
 
+  private fun result(codes: List<String>, text: String?): JSONObject {
     val analyzer = LocalAnalyzer.get(webView.context)
     val scored = text?.let(analyzer::scoreText)
     val links = text?.let(analyzer::checkLinks).orEmpty().map(::linkJson)
-    val qrCodes = codes.mapNotNull { it.rawValue }.distinct().map { qrCode(it, analyzer) }
+    val qrCodes = codes.map { qrCode(it, analyzer) }
     return JSONObject()
       .put("alert", (scored?.first ?: 0) >= ALERT_AT || (qrCodes + links).any { it.getBoolean("alert") })
       .put("qr_codes", JSONArray(qrCodes))
       .put("text", text ?: JSONObject.NULL)
       .put("text_risk", scored?.first ?: JSONObject.NULL)
       .put("reasons", reasonsJson(scored?.second.orEmpty()))
+      .put("asks", text != null && analyzer.asks(text))
       .put("links", JSONArray(links))
   }
 

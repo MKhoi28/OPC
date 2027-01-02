@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // A message screenshot or QR photo, checked on the phone (Android app) or by POST /check/image. Used by both apps.
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { Camera, ImageUp } from "lucide-vue-next";
-import { checkImage, imagesStayOnPhone } from "./api";
+import { Camera, ImageUp, ScanQrCode } from "lucide-vue-next";
+import { checkImage, imagesStayOnPhone, scanQr } from "./api";
 import { flagText, imageVerdict, level } from "./format";
 import LinkFinding from "./LinkFinding.vue";
 import type { ImageResult, QrCode } from "./types";
@@ -16,16 +16,17 @@ const result = ref<ImageResult>();
 const dragging = ref(false);
 let latest = 0; // a newer picture wins over a slower answer to an older one
 
-async function check(file: Blob | null | undefined) {
-  if (!file) return;
+const check = (file: Blob | null | undefined) => file && show(() => checkImage(file), URL.createObjectURL(file));
+const scan = () => show(scanQr, "");
+async function show(ask: () => Promise<ImageResult | undefined>, picture: string) {
   const mine = ++latest;
   URL.revokeObjectURL(preview.value);
-  preview.value = URL.createObjectURL(file);
+  preview.value = picture;
   result.value = undefined;
   problem.value = "";
   busy.value = true;
   try {
-    const r = await checkImage(file);
+    const r = await ask();
     if (mine === latest) result.value = r;
   } catch (e) {
     if (mine === latest) problem.value = (e as Error).message;
@@ -55,7 +56,7 @@ const TONE = {
 const QR_NAME = { vietqr: "Mã QR chuyển tiền", link: "Mã QR mở liên kết", other: "Mã QR khác" };
 /** With several codes in one image, the coloured edge shows which one to worry about. */
 const edge = (q: QrCode) =>
-  q.alert ? "border-alarm" : q.flags.length || q.link?.flags.length ? "border-watch" : "border-line";
+  q.alert || q.link?.alert ? "border-alarm" : q.flags.length || q.link?.flags.length ? "border-watch" : "border-line";
 const money = (n: number, currency: string) => `${n.toLocaleString("vi-VN")} ${currency}`;
 </script>
 
@@ -79,6 +80,9 @@ const money = (n: number, currency: string) => `${n.toLocaleString("vi-VN")} ${c
       <input type="file" accept="image/*" class="sr-only" @change="pick" />
     </label>
 
+    <button v-if="!operator && imagesStayOnPhone" class="btn w-full py-3" @click="scan">
+      <ScanQrCode class="size-5" aria-hidden="true" /> Quét mã QR
+    </button>
     <label v-if="!operator" class="btn-quiet relative hidden w-full py-3 pointer-coarse:inline-flex">
       <Camera class="size-5" aria-hidden="true" /> Chụp ảnh
       <!-- Android's WebView opens the camera only for an input with "capture", and then nothing else -->

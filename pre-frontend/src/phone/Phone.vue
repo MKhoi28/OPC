@@ -111,6 +111,7 @@ const TABS = [
           <p>TraceOn chỉ phân tích khi bạn đồng ý, và không lưu bản ghi âm hay ảnh bạn gửi kiểm tra.</p>
           <p v-if="imagesStayOnPhone">Ảnh được kiểm tra ngay trên máy. Bộ đọc chữ ML Kit của Google có gửi cho Google số liệu về cách nó hoạt động, nhưng không gửi ảnh hay nội dung trong ảnh.</p>
           <p v-if="guard">Tin nhắn SMS, Zalo và Messenger được kiểm tra ngay trên máy, không gửi đi đâu, và tự xoá khỏi TraceOn sau 7 ngày.</p>
+          <p>Khi bạn bấm “Mở thử an toàn”, chỉ địa chỉ liên kết được gửi tới máy chủ TraceOn.</p>
           <p>TraceOn không bao giờ tự chặn hay ngắt cuộc gọi của bạn.</p>
         </div>
       </main>

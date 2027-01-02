@@ -31,7 +31,8 @@ def analyze(messages: list[str], clf) -> dict:
     risk, reasons = text.score(joined, clf) if scored else (0, [])
     found = [links.check_link(u) for u in links.find_links(joined)]
     alert = risk >= ALERT_AT or any(x["alert"] for x in found)
-    return {"risk": risk, "alert": alert, "reasons": reasons, "links": found}
+    asks = any(text.asks(m) for m in messages)
+    return {"risk": risk, "alert": alert, "asks": asks, "reasons": reasons, "links": found}
 
 
 def fnv(gram: str) -> int:
@@ -59,14 +60,20 @@ def model_file(clf) -> bytes:
 
 
 def links_file() -> str:
-    """links.py's tables and patterns, so that the rules are written down only once."""
+    """The tables and patterns of links.py and text.py, so that the rules are written down once."""
+    letter = r"[\p{L}\p{N}_]"
 
-    def java(pattern: str) -> str:  # Python's \w knows Vietnamese letters, Java's doesn't
-        return pattern.replace(r"\w", r"[\p{L}\p{N}_]")
+    def java(pattern: str) -> str:  # Python's \w and \b know Vietnamese letters, Java's may not
+        edge = f"(?:(?<={letter})(?!{letter})|(?<!{letter})(?={letter}))"
+        return pattern.replace(r"\w", letter).replace(r"\b", edge)
 
     rows = [
         ("in_text", java(links.IN_TEXT.pattern)),
         ("app_file", java(links.APP_FILE.pattern)),
+        ("money", java(text.MONEY), java(text.plain(text.MONEY))),
+        ("code", java(text.CODE), java(text.plain(text.CODE))),
+        ("has_code", java(text.HAS_CODE)),
+        ("company", java(text.COMPANY)),
         *(("english", w) for w in sorted(text.ENGLISH)),
         *(("shortener", h) for h in sorted(links.SHORTENERS)),
         *(("brand", key, *official) for key, (_, official) in links.BRANDS.items()),
@@ -86,6 +93,11 @@ TRICKY = [
     ["Send us the OTP code from your bank now to stop the report."],
     ["Chúc mừng 🎉🎉 bạn trúng thưởng ❤️ iPhone 17, nộp phí 500k để nhận giải nha 👍🏻"],
     ["http://[broken", "http:/ /acb-online.top", "   ", "ĐỌC MÃ OTP CHO EM ĐỂ MỞ KHÓA TÀI KHOẢN ạ"],
+    ["chồng ơi, chuyển em 10 triệu đi shopping i"],
+    ["ck cho t 2tr", "gui ma otp qua day nhanh len"],
+    ["Cho mình mượn 5tr nha", "Nhập mã OTP 482913 để đăng nhập"],
+    ["Quy khach vui long nap tien", "Nhap ma OTP 3543 de dang nhap"],
+    ["ĐỌC MÃ XÁC NHẬN CHO ANH", "đừng gửi mã otp cho ai", "500.000 đồng 2 cái váy"],
     [],
 ]
 
@@ -111,6 +123,7 @@ def cases(clf) -> str:
             "␞".join(messages), str(r["risk"]), str(r["alert"]).lower(),
             "|".join(f"{x['score']}" for x in r["reasons"]),
             "|".join(" ".join([x["host"], *(f["code"] for f in x["flags"])]) for x in r["links"]),
+            str(r["asks"]).lower(),
         ]))  # fmt: skip
     return "\n".join(rows) + "\n"
 

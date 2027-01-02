@@ -6,7 +6,7 @@ Bản chốt 31/12/2026 · Người viết: backend · Frontend: Bảo Khang
 
 Phát hiện tin nhắn lừa đảo từ thông báo SMS, Zalo, Messenger, xử lý trên máy Android. Ảnh do người dùng chọn hiện được kiểm tra trên server.
 
-- Tin nhắn bắt tự động không rời khỏi máy, không ghi vào logcat. Ảnh người dùng chủ động gửi lên server thì không lưu, không log.
+- Tin nhắn bắt tự động không rời khỏi máy, không ghi vào logcat. Ngoại lệ duy nhất: khi người dùng bấm “Mở thử an toàn”, địa chỉ của liên kết đó được gửi lên server. Ảnh người dùng chủ động gửi lên server thì không lưu, không log.
 - App chỉ cảnh báo, không tự chặn hay xoá.
 - Phần cuộc gọi (`live_app`, `WS /ws/call`, `/calls`) giữ nguyên. Tự động kiểm tra tin nhắn trên Android không cần API server mới.
 
@@ -54,7 +54,8 @@ data class Result(
     val risk: Int,          // 0..100
     val alert: Boolean,     // risk >= 75 hoặc có cờ link nguy hiểm
     val reasons: List<Reason>,
-    val links: List<LinkCheck>
+    val links: List<LinkCheck>,
+    val asks: Boolean       // có người hỏi tiền hoặc mã OTP: màn hình nhắc gọi lại, không bật alert
 )
 
 interface MessageAnalyzer {
@@ -64,7 +65,7 @@ interface MessageAnalyzer {
 
 Không cần bản stub nữa: bản thật đã có trong `pre-frontend/src-tauri/android/MessageAnalyzer.kt`.
 
-Mã cờ link giữ như `SPEC-msg-check.md`: `blocklisted`, `app_download`, `brand_mismatch`, `shortener`, `ip_host`, `punycode`. Hai mã đầu tự bật `alert`. App không bao giờ mở link để kiểm tra.
+Mã cờ link giữ như `SPEC-msg-check.md`: `blocklisted`, `app_download`, `brand_mismatch`, `shortener`, `ip_host`, `punycode`. Hai mã đầu tự bật `alert`. App không tự mở link để kiểm tra; khi người dùng bấm “Mở thử an toàn”, server mở thay (`POST /check/link`).
 
 ## Model tin nhắn
 
@@ -82,6 +83,7 @@ Dùng lại bộ phân loại trong `msg_check/text.py`: TF-IDF character n-gram
 
 - **Chỉ chấm đoạn ghép 10 tin gần nhất**, không chấm từng tin: chấm từng tin rồi lấy điểm cao nhất làm báo nhầm trên chat bình thường tăng từ 5% lên 38%.
 - Đoạn chat dưới 8 từ hoặc bằng tiếng Anh không được chấm (`risk = 0`), nhưng link vẫn được kiểm tra.
+- **Hỏi tiền hoặc mã OTP (`asks`, 02/01):** model thấy "chuyển em 10 triệu" là bình thường, nên luật từ khóa `text.asks` đánh dấu riêng. App hiện "Cần xem kỹ" và nhắc gọi lại, không gửi cảnh báo, kể cả khi chat dưới 8 từ. Tin của ngân hàng, nhà mạng và tin OTP có sẵn mã được bỏ qua. Trên dữ liệu không dùng để chỉnh luật: 0/352 SMS thường đang "xanh" bị đánh dấu, 4/11 ảnh lừa đảo bị sót của nhóm được đánh dấu. Bạn bè trả tiền cơm cũng bị đánh dấu.
 - Phần lớn tin bị sót là quảng cáo cờ bạc và đòi nợ. Điểm yếu thật: "bạn bè" mượn tiền hay rủ chơi game trên Messenger và Discord.
 - License: SMS và ViHSD cho dùng thương mại (phải ghi nguồn). Kịch bản cuộc gọi tổng hợp vẫn có câu mẫu từ vietkemmai, cần thay trước khi bán.
 
@@ -120,6 +122,8 @@ Không làm trong đợt này vì thời gian gấp. Chỉ làm Android.
 - Chỉ đọc được những gì thông báo hiển thị: tin bị cắt, chat tắt thông báo hoặc đang mở có thể bị sót.
 - Android mới có thể che nội dung nhạy cảm như mã OTP trong thông báo.
 - Quyền đọc thông báo rất nhạy cảm: phải giải thích rõ trước khi xin.
+- **Xiaomi chặn listener chạy nền.** Mỗi lần cài bản mới, listener dừng và chỉ chạy lại khi bật “Background autostart” (Tự khởi chạy) cho TraceOn. Trước đây app vẫn hiện như đang bảo vệ; giờ tab Tin nhắn thử chạy lại listener, nếu vẫn bị chặn thì báo “Bảo vệ tin nhắn chưa chạy”. Bật mục này trên mọi máy Xiaomi dùng để demo.
+- Đã thử trên Xiaomi 25080RABDG (HyperOS 4, Android 17, 2/1/2027): tin Zalo 1-1 giả công an có cảnh báo đỏ. Log trên máy thật chưa có tin Messenger hay nhóm Zalo nào.
 - **Khi người dùng đang mở khung chat, app chat thường không gửi thông báo**, nên không phát hiện được đúng lúc họ đang nhắn. App cũng không thấy tin người dùng tự gõ.
 - `src-tauri/gen/android` là thư mục Tauri sinh ra. Đặt code Kotlin trong `src-tauri/android/`; `build.rs` chép sang mỗi lần build (như `Alarm.kt`), không cần Tauri plugin.
 

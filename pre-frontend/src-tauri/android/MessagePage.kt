@@ -32,6 +32,7 @@ class MessagePage(private val activity: Activity) {
     return JSONObject()
       .put("enabled", settings.enabled)
       .put("canRead", activity.packageName in NotificationManagerCompat.getEnabledListenerPackages(activity))
+      .put("running", MessageGuard.running)
       .put("canWarn", manager.areNotificationsEnabled() && !muted)
       .put("mayBeRestricted", Build.VERSION.SDK_INT >= 33) // Android blocks the permission for apps from an APK file
       .toString()
@@ -40,8 +41,16 @@ class MessagePage(private val activity: Activity) {
   @JavascriptInterface
   fun setEnabled(on: Boolean) {
     settings.enabled = on
-    if (!on) return // MessageGuard looks at this before it reads anything, and then disconnects
-    NotificationListenerService.requestRebind(MessageGuard.component(activity))
+    if (on) restart() // off: MessageGuard looks at this before it reads anything, and then disconnects
+  }
+
+  /** Starts a listener that the phone has stopped, for example after an update. */
+  @JavascriptInterface
+  fun restart() {
+    val guard = MessageGuard.component(activity)
+    // requestRebind only undoes requestUnbind: alone it does nothing for a listener that was killed
+    if (Build.VERSION.SDK_INT >= 34) NotificationListenerService.requestUnbind(guard)
+    NotificationListenerService.requestRebind(guard)
   }
 
   @JavascriptInterface

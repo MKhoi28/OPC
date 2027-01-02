@@ -17,7 +17,7 @@ class MessageGuardTest {
   @Test
   fun eachReasonToAlertIsItsOwnKind() {
     fun result(risk: Int, vararg flags: String) =
-      Result(risk, risk >= ALERT_AT || flags.any { it in ALERTING }, emptyList(), listOf(LinkCheck("a.vn", "a.vn", flags.toList())))
+      Result(risk, risk >= ALERT_AT || flags.any { it in ALERTING }, emptyList(), listOf(LinkCheck("a.vn", "a.vn", flags.toList())), asks = false)
     assertEquals(0, alertKinds(result(74, "shortener", "brand_mismatch")))
     assertEquals(1, alertKinds(result(75)))
     assertEquals(3, alertKinds(result(90, "app_download")))

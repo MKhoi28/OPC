@@ -2,7 +2,8 @@
 // The message guard: consent, what Android still has to allow, and the chats of the last 7 days.
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { ArrowLeft } from "lucide-vue-next";
-import { messageVerdict, when, whenShort, type Tone } from "../shared/format";
+import { recallOpened } from "../shared/api";
+import { level, messageVerdict, when, whenShort, type Tone } from "../shared/format";
 import LinkFinding from "../shared/LinkFinding.vue";
 import { guard, guardState, listChats, listMessages, type Chat, type Message } from "./messages";
 import StatusShield, { type Shield } from "./StatusShield.vue";
@@ -15,12 +16,17 @@ const chats = ref<Chat[]>([]);
 const messages = ref<Message[]>([]);
 const confirming = ref(false);
 const question = ref<HTMLElement>();
+const stopped = ref(0); // polls in a row without a running guard
 const opened = computed(() => chats.value.find((c) => c.id === openId.value));
 
 function refresh() {
   if (document.hidden) return;
   state.value = guardState();
+  const { enabled, canRead, running } = state.value;
+  stopped.value = enabled && canRead && !running ? stopped.value + 1 : 0; // it takes a moment to start
+  if (stopped.value === 2) guard!.restart();
   chats.value = listChats();
+  for (const c of chats.value) recallOpened(c.result?.links);
   messages.value = opened.value ? listMessages(opened.value.id) : [];
 }
 watch(openId, refresh); // also when a tapped warning opens a chat
@@ -66,9 +72,9 @@ const CARD: Record<Tone, string> = { alarm: "border-alarm", watch: "border-watch
       <p class="text-soft">{{ opened.app }}</p>
     </div>
     <div class="rounded-xl border bg-panel p-5" :class="CARD[messageVerdict(opened.result).tone]">
-      <p class="text-xl font-bold" :class="opened.result?.alert && 'text-alarm'">{{ messageVerdict(opened.result).title }}</p>
+      <p class="text-xl font-bold" :class="messageVerdict(opened.result).tone === 'alarm' && 'text-alarm'">{{ messageVerdict(opened.result).title }}</p>
       <p class="mt-1">{{ messageVerdict(opened.result).advice }}</p>
-      <p v-if="opened.result?.reasons.length && messageVerdict(opened.result).tone !== 'calm'" class="mt-3 text-soft">
+      <p v-if="opened.result?.reasons.length && level(opened.result.risk) !== 'low'" class="mt-3 text-soft">
         Chủ yếu vì: {{ opened.result.reasons.map((r) => `“${r.phrase}”`).join(", ") }}
       </p>
       <LinkFinding v-for="l in opened.result?.links" :key="l.url" :link="l" class="mt-3" />
@@ -117,6 +123,12 @@ const CARD: Record<Tone, string> = { alarm: "border-alarm", watch: "border-watch
         <p class="text-base text-soft">Nếu Android không cho bật: mở thông tin ứng dụng, bấm dấu ba chấm, chọn “Cho phép cài đặt bị hạn chế”, rồi thử lại.</p>
         <button class="btn-quiet w-full py-3" @click="guard!.openAppInfo()">Mở thông tin ứng dụng</button>
       </template>
+    </div>
+
+    <div v-else-if="stopped > 4" role="status" class="space-y-3 rounded-xl border border-watch bg-panel p-5">
+      <p class="font-bold">Bảo vệ tin nhắn chưa chạy</p>
+      <p>Điện thoại đang chặn TraceOn chạy nền, nên tin nhắn mới không được kiểm tra. Hãy mở thông tin ứng dụng và bật “Tự khởi chạy” (Autostart).</p>
+      <button class="btn w-full py-3" @click="guard!.openAppInfo()">Mở thông tin ứng dụng</button>
     </div>
 
     <div v-else-if="!state.canWarn" role="status" class="space-y-3 rounded-xl border border-watch bg-panel p-5">

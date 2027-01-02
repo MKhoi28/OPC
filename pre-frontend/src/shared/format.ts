@@ -26,6 +26,10 @@ const FLAGS: Record<string, string> = {
   shortener: "Liên kết rút gọn, che mất địa chỉ thật.",
   ip_host: "Địa chỉ chỉ là một dãy số, không phải tên trang web.",
   punycode: "Địa chỉ dùng chữ cái trông giống chữ khác để đánh lừa.",
+  fake_login: "Trang này mạo danh ngân hàng hoặc cơ quan để lấy mật khẩu, mã OTP hoặc số thẻ.",
+  asks_secret: "Trang này đòi mật khẩu, mã OTP hoặc số thẻ. Chỉ nhập nếu bạn chắc chắn biết trang này.",
+  unopened: "Không mở thử được trang này, nên chưa biết bên trong có gì.",
+  unseen: "Trang này giấu nội dung với phần mở thử, nên chưa biết bên trong có gì.",
 };
 export const flagText = (f: ImageFlag) => FLAGS[f.code] ?? f.message;
 
@@ -34,9 +38,16 @@ export const level = (risk: number): Level => (risk >= ALERT_AT ? "high" : risk 
 
 export type Tone = "alarm" | "watch" | "calm" | "plain";
 
+const CALL_BACK = {
+  tone: "watch" as const,
+  title: "Cần xem kỹ trước khi tin",
+  advice: "Có người hỏi tiền hoặc mã OTP. Hãy gọi họ theo số bạn đã lưu để hỏi lại, đừng hỏi qua tin nhắn.",
+};
+
 /** The headline for a checked image: how worried to be, and what to do next. */
 export function imageVerdict(r: ImageResult, operator = false): { tone: Tone; title: string; advice: string } {
-  if (r.alert)
+  const links = [...r.links, ...r.qr_codes.flatMap((q) => q.link ?? [])];
+  if (r.alert || links.some((l) => l.alert)) // a link can turn out bad once it is opened
     return operator
       ? {
           tone: "alarm",
@@ -54,7 +65,8 @@ export function imageVerdict(r: ImageResult, operator = false): { tone: Tone; ti
       title: "Không đọc được chữ hay mã QR nào",
       advice: "Hãy chụp lại rõ hơn, để cả mã QR nằm trong ảnh.",
     };
-  const flagged = [...r.links, ...r.qr_codes, ...r.qr_codes.flatMap((q) => q.link ?? [])].some((x) => x.flags.length);
+  if (r.asks) return CALL_BACK;
+  const flagged = [...links, ...r.qr_codes].some((x) => x.flags.length);
   if (flagged || level(r.text_risk ?? 0) !== "low")
     return { tone: "watch", title: "Cần xem kỹ trước khi tin", advice: "Có vài điểm đáng ngờ bên dưới." };
   if (r.text && r.text_risk === null)
@@ -81,13 +93,14 @@ export function imageVerdict(r: ImageResult, operator = false): { tone: Tone; ti
 
 /** The same for a chat; `short` is for the list. */
 export function messageVerdict(r: MessageResult | null): { tone: Tone; title: string; short: string; advice: string } {
-  if (r?.alert)
+  if (r?.alert || r?.links.some((l) => l.alert))
     return {
       tone: "alarm",
       title: "Có dấu hiệu lừa đảo",
       short: "Có dấu hiệu lừa đảo",
       advice: "Đừng chuyển tiền, đừng mở liên kết và đừng đọc mã OTP cho ai.",
     };
+  if (r?.asks) return { ...CALL_BACK, short: "Hỏi tiền hoặc mã OTP" };
   if (r && (level(r.risk) !== "low" || r.links.some((l) => l.flags.length)))
     return {
       tone: "watch",

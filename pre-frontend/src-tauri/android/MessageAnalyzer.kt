@@ -19,6 +19,7 @@ data class Result(
   val alert: Boolean, // risk >= 75, or a link flag that alerts on its own
   val reasons: List<Reason>,
   val links: List<LinkCheck>,
+  val asks: Boolean, // a person asks for money or a code: worth a call, but not an alert
 )
 
 const val ALERT_AT = 75
@@ -41,6 +42,10 @@ class LocalAnalyzer(model: InputStream, rules: InputStream) : MessageAnalyzer {
   }
   private val links = LinkRules(tables)
   private val english = tables.getValue("english").map { it[0] }.toSet()
+  private val money = tables.getValue("money")[0].map(::Regex) // with and without accents
+  private val code = tables.getValue("code")[0].map(::Regex)
+  private val hasCode = Regex(tables.getValue("has_code")[0][0])
+  private val company = Regex(tables.getValue("company")[0][0])
   private val banks = tables.getValue("bank").associate { (bin, name) -> bin to name }
 
   override fun analyze(messages: List<Msg>): Result {
@@ -49,11 +54,20 @@ class LocalAnalyzer(model: InputStream, rules: InputStream) : MessageAnalyzer {
     val (risk, reasons) = scored ?: Pair(0, emptyList())
     val found = checkLinks(joined)
     val alert = risk >= ALERT_AT || found.any { l -> l.flags.any { it in ALERTING } }
-    return Result(risk, alert, reasons, found)
+    return Result(risk, alert, reasons, found, messages.any { asks(it.text) })
   }
 
   /** For ImageCheck: (risk, reasons) of a text of any length; null if it is English. */
   fun scoreText(text: String): Pair<Int, List<Reason>>? = if (isEnglish(text)) null else this.text.score(text)
+
+  /** text.py's asks. */
+  fun asks(message: String): Boolean {
+    val line = words(Normalizer.normalize(message, Normalizer.Form.NFC).lowercase()).joinToString(" ")
+    val bare = plain(line)
+    if (company.containsMatchIn(bare)) return false
+    val i = if (bare == line) 1 else 0
+    return money[i].containsMatchIn(line) || (!hasCode.containsMatchIn(line) && code[i].containsMatchIn(line))
+  }
 
   fun checkLinks(text: String): List<LinkCheck> = links.find(text).map(links::check)
 

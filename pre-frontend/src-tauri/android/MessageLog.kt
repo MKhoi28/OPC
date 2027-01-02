@@ -161,6 +161,7 @@ class MessageLog private constructor(context: Context) :
     .put("alert", r.alert)
     .put("risk", r.risk)
     .put("reasons", reasonsJson(r.reasons))
+    .put("asks", r.asks)
     .put("links", JSONArray(r.links.map(::linkJson)))
 
   private fun <T> Cursor.map(read: (Cursor) -> T): List<T> = buildList { while (moveToNext()) add(read(this@map)) }

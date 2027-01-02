@@ -32,6 +32,26 @@ MAX_REASONS = 3
 # common English words that no Vietnamese word looks like, even without accents ("the" is "thẻ")
 ENGLISH = frozenset("you your and is are of for we our us this with have has will from or".split())
 
+# A person asking for money or a code. The classifier mostly learned business SMS: it finds "chuyển
+# em 10 triệu" normal. Nearly the booth game's patterns, which also explain the other tactics.
+MONEY = (
+    r"\b(chuyển|nạp|nộp|đóng|ck)( \w+){0,3} (tiền|phí|khoản|\d[\d.,]*)"
+    r"|\b(mượn|vay)( \w+){0,3} (tiền|\d[\d.,]*)|\b(stk|số tài khoản|đặt cọc)\b"
+)
+CODE = (
+    r"(?<!không )(?<!đừng )(?<!chớ )"
+    r"\b(gửi|đọc|cung cấp|nhập|xin|đưa|nhắn|cho (xin|em|anh|chị|tôi|mình|tui|tao|t|con))\b"
+    r"[^.!?]{0,25}\b(otp|mã pin|mã xác (nhận|thực|minh)|mật khẩu|mk|số thẻ|cvv|cccd|căn cước)\b"
+)
+# A real OTP message carries its code; a scammer asks for it.
+HAS_CODE = r"\b\d{4,8}\b"
+# Banks and telcos write about money all day, and the classifier knows their SMS. Without this,
+# 32 of 429 normal held-out SMS would be marked; with it none (2027-01-02). No accents in here.
+COMPANY = (
+    r"\b(quy khach|quy vi|thue bao|khuyen mai|km|soan|hotline|so du|sd|gd|tktt)\b|\(qc|\bqc\)"
+    r"|\b(vnd|tai khoan|tk) ?[+-]|[+-] ?\d[\d.,]*(d|vnd)?\b"
+)
+
 
 def plain(text: str) -> str:
     """Lower case, no accents: scam SMS often have none, and OCR gets some wrong."""
@@ -46,6 +66,16 @@ def is_english(text: str) -> bool:
     english = sum(w in ENGLISH for w in words)
     accented = sum(plain(w) != w for w in words)
     return english > max(accented, 0.08 * len(words))
+
+
+def asks(message: str) -> bool:
+    """Whether a person asks for money or a code. MessageAnalyzer.kt does the same."""
+    line = " ".join(unicodedata.normalize("NFC", message).lower().split())
+    bare = plain(line)
+    if re.search(COMPANY, bare):
+        return False
+    money, code = (plain(p) if bare == line else p for p in (MONEY, CODE))
+    return bool(re.search(money, line) or (not re.search(HAS_CODE, line) and re.search(code, line)))
 
 
 def load_messages(path: Path) -> list[tuple[str, bool]]:

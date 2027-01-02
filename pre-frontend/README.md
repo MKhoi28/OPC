@@ -47,10 +47,10 @@ adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-u
 ```
 `tauri icon` also fills `src-tauri/icons/` with sizes we don't use: don't commit them. `build.rs` makes our changes to the generated Android project: vibration, the camera, ML Kit, the message guard's services and permissions, the dark launch screen, and our Kotlin files from `src-tauri/android/`. That folder needs `generated/` (the message model and link rules, not in git): run `python -m msg_check.phone` in the repo root, or get it from whoever trained the model.
 
-On a phone, "Chọn ảnh tin nhắn hoặc mã QR" opens the gallery and "Chụp ảnh" the camera. The Android app checks images on the phone (`ImageCheck.kt`), without a server. Everywhere else they go to `POST /check/image`, and photos over 5 MiB or 25 megapixels are shrunk first.
+On a phone, "Chọn ảnh tin nhắn hoặc mã QR" opens the gallery and "Chụp ảnh" the camera. "Quét mã QR" (Android app only) opens Google's live scanner; Google Play services downloads it the first time, so try it once with internet before a demo. The Android app checks images on the phone (`ImageCheck.kt`), without a server. Everywhere else they go to `POST /check/image`, and photos over 5 MiB or 25 megapixels are shrunk first. "Mở thử an toàn" under a link always needs the server: it sends only the address to `POST /check/link`, and the server opens the page.
 
 ## Message guard (Android)
-"Tin nhắn", "Bảo vệ tin nhắn": TraceOn reads the notifications of the default SMS app, Zalo and Messenger, checks each one-to-one chat on the phone and warns (`SPEC-msg-guard.md`). It also works while the app is closed. Messages stay 7 days in the app's own storage, outside Android's backup, and never reach the server or logcat.
+"Tin nhắn", "Bảo vệ tin nhắn": TraceOn reads the notifications of the default SMS app, Zalo and Messenger, checks each one-to-one chat on the phone and warns (`SPEC-msg-guard.md`). It also works while the app is closed. Messages stay 7 days in the app's own storage, outside Android's backup, and never reach the server or logcat (only a link's address does, if the subscriber taps "Mở thử an toàn").
 
 To try it without a second phone, on a debug build with the switch on:
 ```

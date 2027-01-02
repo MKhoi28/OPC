@@ -1,7 +1,8 @@
-"""FastAPI app: /health, WS /ws/call, /calls (SPEC-live-app) and /check/image (SPEC-msg-check).
+"""FastAPI app: /health, WS /ws/call, /calls (SPEC-live-app), /check/image and /check/link
+(SPEC-msg-check).
 
 Thin on purpose: windows.py cuts audio, session.py decides what each window turns into, msg_check
-looks at images.
+looks at images and links.
 """
 
 from __future__ import annotations
@@ -23,6 +24,8 @@ MAX_CALLS = 3  # floor(2 s / T4 p95 0.63 s), T20 bench 2026-11-14
 MAX_CALL_S = 15 * 60
 MAX_FRAME_BYTES = 1 << 20  # ~11 s at 48 kHz; bigger frames would be windowed in one go
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_LINK_BYTES = 4096  # more than a QR code can hold
+MAX_VISITS = 4  # links opened at once: slow pages must not take the threads that calls need
 
 
 def create_app(
@@ -40,6 +43,7 @@ def create_app(
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"])
     registry = Registry()
     analyze_lock = threading.Lock()  # Detector isn't thread-safe: one analyze() at a time
+    visits = asyncio.Semaphore(MAX_VISITS)
     active = 0
 
     def token_ok(t: str) -> bool:
@@ -86,9 +90,7 @@ def create_app(
         return brief(s)
 
     @app.post("/calls/{call_id}/decision")
-    def decide_call(
-        call_id: str, value: Literal["escalated", "reviewed"], token: str = ""
-    ) -> dict:
+    def decide_call(call_id: str, value: Literal["escalated", "reviewed"], token: str = "") -> dict:
         """What the fraud team decided. Only recorded: nothing is blocked or hung up."""
         s = find_call(call_id, token)
         s.decision = value
@@ -99,19 +101,28 @@ def create_app(
         """The body is the PNG or JPEG file itself, at most 5 MiB (SPEC-msg-check)."""
         if not token_ok(token):
             raise HTTPException(401, "bad token")
-        body = bytearray()
-        async for chunk in request.stream():
-            body += chunk
-            if len(body) > MAX_IMAGE_BYTES:
-                raise HTTPException(413, "image over 5 MiB")
+        body = await read_body(request, MAX_IMAGE_BYTES, "image over 5 MiB")
         try:
             from msg_check.check import ImageError, check_image  # optional extra: [msg]
         except ImportError as e:
             raise HTTPException(503, "image check not installed: pip install -e .[msg]") from e
         try:
-            return await asyncio.to_thread(check_image, bytes(body))
+            return await asyncio.to_thread(check_image, body)
         except ImageError as e:
             raise HTTPException(e.status, str(e)) from e
+
+    @app.post("/check/link")
+    async def open_reported_link(request: Request, token: str = "") -> dict:
+        """The body is the address as plain text. Opens the page here, not on the phone."""
+        if not token_ok(token):
+            raise HTTPException(401, "bad token")
+        body = await read_body(request, MAX_LINK_BYTES, "address too long")
+        try:
+            from msg_check.visit import visit  # optional extra: [msg]
+        except ImportError as e:
+            raise HTTPException(503, "link check not installed: pip install -e .[msg]") from e
+        async with visits:
+            return await asyncio.to_thread(visit, body.decode("utf-8", "replace"))
 
     @app.websocket("/ws/call")
     async def ws_call(ws: WebSocket, token: str = "") -> None:
@@ -216,6 +227,15 @@ def create_app(
                 worker.cancel()  # client left mid-call; the window in progress still finishes
 
     return app
+
+
+async def read_body(request: Request, limit: int, too_long: str) -> bytes:
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > limit:
+            raise HTTPException(413, too_long)
+    return bytes(body)
 
 
 async def reject(ws: WebSocket, message: str) -> None:

@@ -4,6 +4,7 @@ import type { MessageResult } from "../shared/types";
 export interface GuardState {
   enabled: boolean; // the subscriber's consent
   canRead: boolean; // Android lets TraceOn read notifications
+  running: boolean; // Android has started the guard; some phones block that
   canWarn: boolean; // Android lets TraceOn show a warning
   mayBeRestricted: boolean; // Android 13 and later block canRead for an app from an APK file
 }
@@ -23,6 +24,7 @@ export interface Message {
 interface PhoneMessages {
   state(): string;
   setEnabled(on: boolean): void;
+  restart(): void;
   askToRead(): void;
   askToWarn(): void;
   openAppInfo(): void;
